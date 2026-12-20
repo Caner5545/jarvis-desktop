@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>JARVIS · Desktop</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c0f;--surface:#14161a;--surface2:#1b1d22;--line:#333437;--accent:#ff8b24;--bright:#ffbe72;--muted:#a3a3aa;--text:#f4f3f1;--shadow:0 12px 40px #0008;font-family:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;min-height:100%}body{margin:0;color:var(--text);min-height:100vh;background:radial-gradient(ellipse at 42% 42%,#39201355 0%,transparent 43%),repeating-linear-gradient(130deg,#ffffff02 0px,#ffffff02 1px,transparent 1px,transparent 90px),linear-gradient(140deg,#111216,#08090b 68%,#141416);font-size:14px;line-height:1.45}
+[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}button,select{border:1px solid #49474a;background:linear-gradient(180deg,#292a2e,#16171b);border-radius:5px;padding:9px 12px;transition:background .15s,border-color .15s,box-shadow .15s;color:var(--text)}button{cursor:pointer;min-height:37px;font-weight:600}button:hover:not(:disabled),button.on{border-color:var(--accent);color:var(--bright);background:linear-gradient(180deg,#462a16,#241c16);box-shadow:0 0 16px #fa852120}button:active:not(:disabled){transform:translateY(1px)}button:disabled,select:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--bright);outline-offset:3px}input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;flex-shrink:0}select{width:100%;max-width:100%;min-width:0}option{background:#1b1b1f}
+header{height:78px;border-bottom:1px solid #4d3a2a;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px);background:linear-gradient(145deg,#222327,#111215 45%,#151518 85%);box-shadow:0 8px 32px #0006;gap:14px;position:relative}header::after{content:"";position:absolute;bottom:-1px;left:0;width:29%;height:2px;background:linear-gradient(90deg,#ff9a37,transparent);pointer-events:none}
+.brand{display:flex;align-items:center;gap:15px;min-width:0}.mark{width:44px;height:44px;display:grid;place-items:center;position:relative;background:linear-gradient(140deg,#ffb957,#ff6818);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);flex-shrink:0}.mark::before{content:"";width:37px;height:37px;background:#1a1717;clip-path:inherit}.mark::after{content:"";position:absolute;width:18px;height:18px;border:3px solid #ff9a37;border-top-color:transparent;border-radius:4px;transform:rotate(45deg);box-shadow:0 0 14px #f80a}.brand strong{font-size:24px;letter-spacing:.23em;line-height:1.05;display:block;font-weight:650}.brand small{font-size:11px;letter-spacing:.08em;color:#a6a4a4}.header-right{display:flex;align-items:center;gap:11px}time{font-variant-numeric:tabular-nums;font-weight:400;font-size:23px;letter-spacing:.05em;border-right:1px solid #37363a;padding-right:18px;color:#f5f2ee;white-space:nowrap}#stopSpeech{color:#ffd0ac;border-color:#785039;background:#322117}#sound{min-width:86px}
+#dash{max-width:1600px;margin:auto;padding:20px clamp(14px,2.4vw,36px) 18px;display:grid;grid-template-columns:220px minmax(0,1.12fr) minmax(320px,1fr);grid-template-areas:"controls core conversation" "controls core panel" "controls commands commands";align-items:stretch;gap:14px;position:relative}main{display:contents}
+.plate{position:relative;border:1px solid var(--line);border-radius:7px;background:linear-gradient(138deg,#202125 0%,#15161a 25%,#101114 84%);box-shadow:var(--shadow);min-width:0;overflow:hidden}.plate::before{content:"";position:absolute;pointer-events:none;top:0;left:0;width:62px;height:2px;background:linear-gradient(90deg,#ff9b35,transparent)}.plate::after{content:"";position:absolute;right:0;top:0;width:20px;height:20px;border-top:1px solid #84502b;border-right:1px solid #84502b;pointer-events:none}.section-label{display:flex;justify-content:space-between;align-items:center;color:#e3e1df;font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;margin:0 0 13px}.section-label span{color:var(--accent)}
+#controls{grid-area:controls;padding:17px 14px;align-self:stretch}.control-group{padding:14px 0;border-top:1px solid #ffffff0f}.control-group:first-of-type{padding-top:0;border-top:0}.control-group h2{font-size:12px;font-weight:650;color:#d4d1ce;margin:0 0 8px}.field{display:block;color:var(--muted);font-size:12px;margin:0 0 10px}.field select{margin-top:5px}.check{display:flex;align-items:flex-start;gap:5px;font-size:12px;color:#bab9b8;margin:7px 0}.check input{margin-top:2px}#listening{display:block}#level{display:block;width:100%;height:8px;margin:5px 0 10px;accent-color:var(--accent)}meter::-webkit-meter-bar{background:#252528;border:0;border-radius:2px}meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#a84b11,#ffc272)}#heard{font-size:11px;color:#b5aba1;overflow-wrap:anywhere;min-height:0;margin:6px 0 0}#speechpanel{font-size:12px;color:#c3bcb5}#speechpanel button,#learn,#mode,#previewVoice{width:100%;margin:4px 0;font-size:12px;padding:8px 6px}#activeModel{display:block;color:#ffbe76;font-size:13px;font-weight:600}#modelState,#guide,#saved{display:block;font-size:11px;color:#a4a0a0;overflow-wrap:anywhere;line-height:1.45;margin:4px 0 7px}#guide{margin:5px 0 0}#speechpanel details{margin-top:8px}#compare{flex-shrink:0}#voicebox summary{margin-bottom:8px}details{font-size:12px;color:#a9a7a5;line-height:1.5;margin:8px 0 0;overflow-wrap:anywhere}summary{cursor:pointer;color:#d1cbc5;font-weight:600}summary:hover{color:var(--bright)}details p{margin:7px 0}#info{margin-top:6px}#voicebox label{display:block;color:var(--muted);margin:7px 0}#voicebox select{margin-top:4px}
+#core{grid-area:core;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:425px;padding:18px 14px 20px;isolation:isolate;background:radial-gradient(ellipse at 50% 43%,#4a28192c,transparent 61%),linear-gradient(142deg,#202124,#101114 28%,#0b0c0f 65%,#1b1b1d);text-align:center}.core-top{position:absolute;top:16px;left:17px;right:17px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:11px;color:#908b86;text-transform:uppercase;letter-spacing:.12em}.core-top small{font-size:10px;color:#bfa58d;text-align:right}#status{display:inline-flex;align-items:center;gap:7px;letter-spacing:.15em;font-size:11px;font-weight:650;color:#ffb364}#status::before{content:"";height:7px;width:7px;background:#ff9638;box-shadow:0 0 10px #ff8b24;border-radius:50%;flex:none}#core[data-state="thinking"] #status::before,#core[data-state="listening"] #status::before{animation:pulse 1.15s ease infinite}#core[data-state="speaking"] #status{color:#ffdcac}#orb{display:block;width:min(100%,390px);height:auto;aspect-ratio:1;cursor:pointer;margin:15px 0 -12px;max-height:53vh;object-fit:contain;filter:drop-shadow(0 10px 24px #0008)}.core-name{font-size:clamp(22px,2.5vw,36px);font-weight:500;letter-spacing:.35em;color:#eee9e2;text-shadow:0 0 22px #ffa75845;margin:3px 0 0;padding-left:.35em;line-height:1.1}.core-sub{color:#b29c88;letter-spacing:.12em;font-size:11px;margin:8px 0 13px}.wake-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}#wake{font-size:13px;border:1px solid #b6622a;background:linear-gradient(120deg,#583018,#24180e);color:#ffc991;min-width:190px;box-shadow:inset 0 0 12px #fb832012;white-space:normal}#wake.on{background:#633717;border-color:#ffb163;color:#ffddaf}#remaining{color:#ffb973;min-height:17px;font-size:12px;margin:0}#core .corner{position:absolute;bottom:15px;left:15px;width:18px;height:18px;border-left:1px solid #854a22;border-bottom:1px solid #854a22;pointer-events:none}.core-scale{height:2px;width:54%;background:repeating-linear-gradient(90deg,#fb88344d 0 2px,transparent 2px 6px);margin:3px 0 13px}
+#conversation{grid-area:conversation;min-height:184px;padding:17px 17px 14px;align-self:stretch;overflow:visible}#query{color:#a7a4a2;font-size:13px;border-left:2px solid #645341;padding:4px 10px;margin:8px 0 12px;overflow-wrap:anywhere}#answer{font-size:clamp(18px,1.7vw,27px);line-height:1.4;font-weight:500;margin:0 0 7px;color:#f4e7d8;white-space:pre-wrap;overflow-wrap:anywhere}#conversation:has(#sources:not(:empty)) #answer{font-size:clamp(17px,1.5vw,23px)}#sources{margin-top:12px;max-height:200px;overflow:auto;line-height:1.5;padding-right:4px}#sources:empty{display:none}#sources a,#link{color:#ffb06a;overflow-wrap:anywhere}#sources details{margin:3px 0 8px;color:#b8b2ae}#sources details p{margin:5px 0}#confirm{margin-top:9px;white-space:normal}#panel{grid-area:panel;padding:15px 17px 12px;align-self:start;line-height:1.4;font-size:12px;color:#aaa9a8}.line{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px;color:#e5e1dc;font-size:12px;letter-spacing:.12em}.line small{color:#ffb472;font-size:11px;letter-spacing:.09em}#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 12px}#grid>div{background:linear-gradient(145deg,#26272b,#17181b);padding:9px 8px;min-width:0;position:relative;border:1px solid #383638;border-radius:4px;color:#a8a6a4;font-size:10px;letter-spacing:.06em;overflow:hidden}#grid .metric-name{font-size:10px;font-weight:650;display:block;letter-spacing:.07em;color:#b8b6b5;white-space:nowrap}#grid strong{display:block;font-size:clamp(17px,1.55vw,24px);font-variant-numeric:tabular-nums;color:#f8e6d3;font-weight:560;line-height:1.2;white-space:nowrap;margin:5px 0}#grid .unit{display:block;font-size:10px;color:#a8a29e;letter-spacing:0;font-weight:400;margin-left:0;margin-top:3px}#grid .metric-track{height:3px;width:100%;background:#ffffff0b;display:block;margin-top:8px;border-radius:1px;overflow:hidden}#grid .metric-track i{height:100%;display:block;background:linear-gradient(90deg,#a14b1d,#ffad55);box-shadow:0 0 5px #ff8d3380}#grid .metric-track i.na{width:0}#fans,#tops{margin:6px 0;overflow-wrap:anywhere;color:#bdb5ad}#tops{color:#9e9b99}#panel details{margin-top:8px;border-top:1px solid #ffffff0b;padding-top:6px}#panel #speed{margin-top:8px;font-size:11px;padding:5px 10px;min-height:28px}#warn{background:#5b2316;color:#ffcfb0;border:1px solid #ba5b2c;padding:8px;border-radius:4px;margin:0 0 10px;overflow-wrap:anywhere}#result{color:#ffbf7c;margin:5px 0}
+#commands{grid-area:commands;padding:13px 15px 12px}form{display:flex;gap:8px;align-items:center;background:#0e0f12;border:1px solid #5b412e;border-radius:5px;padding:6px 7px 6px 12px;box-shadow:inset 0 1px 3px #0009}form:focus-within{border-color:#f59b50;box-shadow:0 0 16px #ff84241a}input#entry{width:100%;min-width:0;flex:1;background:none;border:0;height:36px;font-size:15px;color:#f8eeea;outline:0}#entry::placeholder{color:#7d7a79}#mic{background:linear-gradient(170deg,#ffb05b,#e9731a);color:#211105;border-color:#f5a056;min-width:90px;box-shadow:inset 0 1px 0 #ffc77d80}#mic:hover:not(:disabled){background:#ffc17e;color:#321b07}form button[type=submit]{padding:8px 13px;min-width:62px}nav{display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-color:#65452c #18191c;padding:10px 0 1px;align-items:center}nav button{white-space:nowrap;font-size:11px;min-height:29px;font-weight:500;padding:5px 9px;border-color:#3e3a37;background:#1a1b1e;color:#bebab7}nav button:hover{color:#ffd3a6}
+footer{max-width:1600px;margin:0 auto;padding:10px clamp(15px,3vw,48px) 17px;display:flex;align-items:center;justify-content:space-between;color:#87817a;font-size:11px;letter-spacing:.08em;gap:10px}#voice,#timer{overflow-wrap:anywhere}#timer{white-space:nowrap;color:#c5a17f}
+@keyframes pulse{50%{opacity:.35;box-shadow:0 0 2px #f80}}
+@media(min-width:1500px){#dash{grid-template-columns:245px minmax(0,1.1fr) minmax(375px,1fr)}#orb{width:min(100%,445px)}#core{min-height:490px}}
+@media(max-width:1150px){#dash{grid-template-columns:195px minmax(0,1fr) minmax(300px,.98fr);gap:10px;padding:12px}#controls{padding:13px 10px}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#core{padding-left:6px;padding-right:6px}#orb{margin:16px 0 0}#conversation,#panel{padding:14px}#core .core-top{left:10px;right:10px}.core-top small{display:none}}
+@media(max-width:890px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"core conversation" "core panel" "commands commands" "controls controls";gap:12px}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:15px}#controls>.section-label{grid-column:1/-1;margin:0}#controls .control-group{border-top:0;border-bottom:1px solid #ffffff10;padding:5px 0 12px}#core{min-height:410px}#orb{width:min(100%,370px)}}
+@media(max-width:610px){header{height:65px;padding:0 11px;gap:6px}.brand{gap:7px}.brand strong{font-size:17px}.brand small{font-size:10px}.mark{width:32px;height:32px}.mark::before{width:27px;height:27px}.mark::after{width:12px;height:12px;border-width:2px}time{display:none}.header-right{gap:5px}.header-right button{font-size:11px;min-width:0;padding:7px 8px}#dash{grid-template-columns:minmax(0,1fr);grid-template-areas:"core" "conversation" "commands" "panel" "controls";padding:10px;gap:10px}#core{min-height:0;padding:34px 12px 9px}#orb{width:min(100%,300px);max-height:40vh;margin:0}#core .core-top{top:12px}.core-name{font-size:26px}#conversation{min-height:120px}#answer{font-size:20px}#grid{grid-template-columns:repeat(4,minmax(0,1fr))}#controls{grid-template-columns:minmax(0,1fr)}#mic{min-width:58px;font-size:12px}form button[type=submit]{min-width:45px;padding:7px;font-size:12px}footer{font-size:10px;padding:8px 12px 12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true"></div><div><strong>JARVIS</strong><small>Lokaler Sprachassistent</small></div></div><div class="header-right"><time id="clock"></time><button id="stopSpeech" type="button" aria-label="Sprachausgabe stoppen">■ Stopp</button><button id="sound" type="button">Audio</button></div></header>
+<div id="dash">
+<aside id="controls" class="plate"><div class="section-label">Sprachsteuerung <span>◆</span></div>
+<div class="control-group" id="listening"><h2>Eingabe</h2><label class="field">Sprache<select id="lang" aria-label="Sprache"><option value="auto">Automatisch · DE + TR</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select></label><label class="field">Mikrofon<select id="device" aria-label="Mikrofon"><option value="">Standardmikrofon</option></select></label><meter min="0" max="1" value="0" id="level" aria-label="Mikrofonpegel"></meter><label class="check"><input type="checkbox" id="testing">Nur testen – keine Befehle</label><p id="heard" aria-live="polite"></p></div>
+<div class="control-group" id="speechpanel"><h2>Spracherkennung</h2><strong id="activeModel">Whisper Small</strong><span id="modelState">Verbinde …</span><button id="turboModel">Turbo</button><button id="switchModel" disabled>Medium laden</button><button id="calibrate">Mikrofon kalibrieren</button><label class="check"><input id="barge" type="checkbox">Sprach-Stopp bei Wiedergabe</label><label class="check"><input id="dialog" type="checkbox">Gespräch · 30 s</label><details><summary>Sprachtest &amp; Datenschutz</summary><p>„Nur testen“ zeigt die erkannten Wörter ohne Ausführung. Turbo verwendet Small mit kürzeren Zeitfenstern. Nach dem Medium-Download kannst du beide Modelle vergleichen. Die Zeitangabe enthält keine Modell-Ladezeit.</p><label class="check"><input type="checkbox" id="compare" disabled>Vergleichsmodell testen</label><p>Im Gespräch hört Jarvis nach jeder Antwort 30 Sekunden auf Folgefragen. Andere Personen im Raum können dann Befehle auslösen. „Gespräch beenden“ oder „Konuşmayı bitir“ beendet die Runde. „Aus“ schaltet die Aktivierung ab.</p><p>Bei aktiviertem Sprach-Stopp wird das Mikrofon während der Wiedergabe geöffnet. Die Spracherkennung bleibt lokal. Medium wird einmalig von Hugging Face geladen. Mikrofonauswahl und Sprache werden lokal gespeichert. Bei automatischer Suche können Fragen an Suchdienste gehen.</p></details></div>
+<div class="control-group"><h2>Aktivierungswort</h2><button id="learn">Schnellstart einrichten</button><button id="mode" hidden>Schnellmodus</button><p id="guide" role="status">Dreimal „Jarvis“ einsprechen. Nur das Klangmuster bleibt lokal gespeichert.</p></div>
+<div class="control-group"><details id="voicebox"><summary>Stimme &amp; Begrüßung</summary><label>Klang<select id="styleSel"><option value="neon">Neon · dezent</option><option value="orbit">Orbit · stärker</option><option value="natural">Natürlich · offline</option><option value="neural">Neural · online (Text an Microsoft)</option></select></label><label>Beim Start<select id="welcomeSel"><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="off">Aus</option></select></label><button id="previewVoice" type="button">Anhören</button><span id="saved" role="status"></span></details><details><summary id="help"></summary><div id="info"></div></details></div>
+</aside>
+<main>
+<section id="core" class="plate" data-state="idle"><div class="core-top"><span id="status" role="status">Bereit</span><small>Sprachschnittstelle</small></div><canvas width="720" height="720" id="orb" aria-label="Mikrofon" tabindex="0" role="button"></canvas><div class="core-name">JARVIS</div><div class="core-sub">DEUTSCH · TÜRKÇE</div><div class="core-scale" aria-hidden="true"></div><div class="wake-wrap"><button type="button" id="wake">„Jarvis“ aktivieren</button><div id="remaining" role="status"></div></div><i class="corner" aria-hidden="true"></i></section>
+<section id="conversation" class="plate"><div class="section-label">Gespräch <span>●</span></div><p id="query"></p><h1 id="answer" aria-live="polite"></h1><a id="link" hidden target="_blank" rel="noopener"></a><div id="sources"></div><button class="on" style="max-width:100%;overflow-wrap:anywhere" hidden id="confirm"></button></section>
+<section id="commands" class="plate"><form id="form"><input id="entry" autocomplete="off" maxlength="400" aria-label="Befehl oder Frage"><button type="button" id="mic">Mikrofon</button><button type="submit" aria-label="Senden / Gönder">Senden</button></form><nav id="chips" aria-label="Schnellbefehle"></nav></section>
+</main>
+<section id="panel" class="plate"><div class="line"><strong>SYSTEMTELEMETRIE</strong><small id="live">Verbinde …</small></div><div id="warn" role="alert" hidden></div><div id="grid"></div><div id="fans"></div><div id="tops"></div><details><summary>Sensoren &amp; Warnungen</summary>Für Temperaturen, GPU und Lüfter muss LibreHardwareMonitor den lokalen Webserver unter 127.0.0.1:8085 bereitstellen. Fehlende Werte erscheinen als -. Warnung ab 85 °C bei zwei Messungen in Folge. Keine automatische Abschaltung. Tab offen lassen.</details><details><summary>Speedtest · Internet</summary>Die Live-Werte zeigen den Datenverkehr aller Adapter. Dieser optionale Kurztest überträgt ca. 12 MB an bzw. von Cloudflare. <button id="speed">Speedtest starten</button><p id="result"></p></details></section></div>
+<footer><span id="voice"></span><span id="timer"></span></footer>
+<script>
+const $=id=>document.getElementById(id),s=window.speechSynthesis,R=window.SpeechRecognition||window.webkitSpeechRecognition
+const cloud=true
+let tur=false,talk=false,rec=null,busy=false,enabled=true,player,end=0,alarmTR=false
+const t=(a,b)=>tur?b:a
+const modelButton=$('switchModel')
+let prefMic='',calibration=[],calibrating=false,threshold=.006,epoch=0
+function endRound(){
+ epoch++
+ if(wake){wake.until=0;wake.pending=false;wake.active=false;badge(wake)}
+ $('remaining').textContent=''
+}
+function arm(w){
+ if(!w||w!==wake||w.temporary||!$('dialog').checked||$('testing').checked||step)return
+ w.until=Date.now()+30000;w.skip=Date.now()+240;badge(w)
+}
+function resumeRound(){
+ if(wake?.pending){wake.pending=false;arm(wake)}
+}
+$('dialog').onchange=endRound
+setInterval(()=>{
+ const left=wake?Math.ceil((wake.until-Date.now())/1000):0
+ $('remaining').textContent=left>0?'● Folgefrage möglich · '+left+' s':''
+},250)
+function remember(data){post('speechprefs',data).catch(()=>{$('heard').textContent='Einstellung nicht gespeichert'})}
+$('lang').onchange=()=>remember({language:$('lang').value})
+async function modelStatus(init=false){
+ const d=await post('model',{})
+ if(init){
+  prefMic=d.mic
+  $('lang').value=d.language
+  if(d.ready||!d.loading)devices().catch(()=>{})
+  const profile=await post('profile',{})
+  if(profile.ready&&!step)mode(d.fast)
+ }
+ $('activeModel').textContent=({turbo:'⚡ Turbo · Small',small:'Whisper Small',medium:'Whisper Medium'})[d.model]
+ $('turboModel').disabled=d.loading
+ $('turboModel').textContent=d.model==='turbo'?'Small · Standard':'⚡ Turbo'
+ $('turboModel').dataset.next=d.model==='turbo'?'small':'turbo'
+ $('modelState').textContent=d.status
+ modelButton.disabled=d.loading
+ modelButton.dataset.next=d.model==='medium'?'small':'medium'
+ modelButton.textContent=d.model==='medium'?'Small verwenden':d.ready?'Medium verwenden':'Medium laden · ca. 1,5 GB'
+ $('compare').disabled=!d.ready||d.loading
+ if(d.loading)setTimeout(()=>modelStatus().catch(()=>{}),2000)
+}
+$('turboModel').onclick=async()=>{
+ $('turboModel').disabled=modelButton.disabled=true
+ try{await post('switch',{name:$('turboModel').dataset.next});await modelStatus()}
+ catch{$('modelState').textContent='Server prüfen';$('turboModel').disabled=modelButton.disabled=false}
+}
+modelButton.onclick=async()=>{
+ modelButton.disabled=true
+ try{await post('switch',{name:modelButton.dataset.next});await modelStatus()}
+ catch{$('modelState').textContent='Server prüfen';modelButton.disabled=false}
+}
+$('calibrate').onclick=async()=>{
+ if(step||busy||rec||talk||wake?.check)return
+ if(!wake)await $('wake').onclick()
+ if(!wake)return
+ endRound();calibration=[];calibrating=true
+ $('heard').textContent='Bitte 2 Sekunden still sein …'
+}
+function observe(level){
+ if(!calibrating)return false
+ calibration.push(level)
+ if(calibration.length>=32){
+  threshold=Math.min(.035,Math.max(.002,calibration.sort((a,b)=>a-b)[24]*2.7))
+  calibrating=false
+  $('heard').textContent='Kalibriert · '+(wake.stream.getAudioTracks()[0].label||'Mikrofon')
+ }
+ return true
+}
+function report(d){
+ if(!d.results)return heard(d)
+ $('heard').textContent=d.results.map(r=>r.model+' · '+(r.lang||'')+' · '+r.seconds+' s · '+(r.text||'Keine Sprache')).join('  /  ')
+}
+
+async function devices(){
+ const choice=$('device').value
+ const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default')
+ $('device').replaceChildren(new Option('Standardmikrofon',''))
+ for(let d of list)$('device').add(new Option(d.label||'Mikrofon '+$('device').length,d.deviceId))
+ if(list.some(d=>d.deviceId===choice))$('device').value=choice
+ else if(prefMic){const preferred=list.find(d=>d.label===prefMic);if(preferred)$('device').value=preferred.deviceId}
+}
+async function openMic(){
+ const id=$('device').value
+ let stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,...(id?{deviceId:{exact:id}}:{})}})
+ await devices().catch(()=>{})
+ if(!id&&$('device').value&&stream.getAudioTracks()[0].getSettings().deviceId!==$('device').value){
+  try{const preferred=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:$('device').value},echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})
+  stream.getTracks().forEach(x=>x.stop());stream=preferred}catch{$('device').value=''}
+ }
+ $('heard').textContent=stream.getAudioTracks()[0].label
+ return stream
+}
+$('device').onchange=async()=>{prefMic=$('device').value?$('device').selectedOptions[0].text:'';remember({mic:prefMic});threshold=.006;if(wake){disableWake();await $('wake').onclick()}}
+$('testing').onchange=()=>{endRound();$('heard').textContent=$('testing').checked?'Aktiviere das Mikrofon und sprich direkt.':'Befehle aktiv';if(wake)wake.until=0}
+function heard(d){$('heard').textContent=d.text?((d.lang||'').toUpperCase()+' · '+d.text):'Keine klare Sprache erkannt · Bitte wiederholen'}
+
+async function post(path,data){
+let r=await fetch('/'+path,{method:'POST',headers:{'X-Jarvis':'1','X-Lang':$('lang').value,'X-Compare':$('testing').checked&&$('compare').checked?'1':'0'},body:data instanceof Blob?data:JSON.stringify(data)})
+if(!r.ok)throw Error(({401:'Zugriff prüfen',429:'Zu viele Anfragen'})[r.status]||'Lokaler Fehler · Fenster prüfen / Hata '+r.status)
+return (path==='say'||path==='sample')?r.blob():r.json()}
+let wake=null,fast=false,step=0
+function mode(on){
+ fast=on;$('mode').hidden=false;$('mode').textContent=on?'Schnellmodus: an':'Schnellmodus: aus'
+ $('guide').textContent=on?'„Jarvis“ sagen → Ton abwarten → Frage stellen.':'Normalmodus · „Jarvis“ und Frage in einem Satz möglich.'
+}
+$('mode').onclick=()=>{endRound();mode(!fast);remember({fast})}
+$('learn').onclick=async()=>{
+ if(step){step=0;$('learn').textContent='Schnellstart einrichten';$('guide').textContent='Training beendet';$('mode').disabled=false;return}
+ if(busy||rec||talk||wake?.check)return
+ if(!wake)await $('wake').onclick()
+ if(!wake)return
+ step=1;wake.until=0;$('mode').disabled=true;$('learn').textContent='Abbrechen'
+ $('guide').textContent='1 / 3 · Sag jetzt nur „Jarvis“.'
+}
+modelStatus(true).catch(()=>{$('modelState').textContent='Server prüfen'})
+
+function disableWake(){
+ calibrating=false;endRound();const w=wake;wake=null;$('level').value=0
+ if(step)$('learn').onclick()
+ if(w){w.stream.getTracks().forEach(x=>x.stop());w.ctx.close();if(w.interruptPaused&&player?.paused&&!player.ended)player.play().catch(()=>{})}
+ $('wake').className='';$('wake').textContent='„Jarvis“ aktivieren';state()
+}
+function badge(w){
+ if(w!==wake)return
+ if(w.temporary){$('wake').textContent='Stopp-Mikrofon · Aus';return}
+ $('wake').textContent=(w.check?'Prüfe …':w.until>Date.now()?'Ich höre zu':w.active?'Sprache erkannt':'„Jarvis“ aktiv')+' · Aus'
+}
+async function checkWake(w,blocks,armed){
+ const session=epoch;w.check=true;badge(w)
+ try{
+ if(step){
+ const current=step
+ const result=await post(step===1?'first':'learn',new Blob(blocks))
+ if(wake!==w||step!==current)return
+ if(result.ok)step++
+ if(step===4){step=0;$('learn').textContent='Neu einlernen';$('mode').disabled=false;mode(true);remember({fast:true})}
+ else $('guide').textContent=step+' / 3 · '+(result.ok?'Noch einmal „Jarvis“.':'Bitte „Jarvis“ deutlich wiederholen.')
+ return
+ }
+ const testing=$('testing').checked
+ const d=await post(fast&&!armed&&!testing?'fast':'wake',new Blob(blocks))
+ if(w!==wake||session!==epoch)return
+ if(testing||$('testing').checked){report(d);return}
+ if(armed||!fast&&d.text&&/jarvis/i.test(d.text))report(d)
+ if(w!==wake||busy||rec||talk||!d.text)return
+ d.text=d.text.replace(/^[¡¿„“”"…]+/u,"").trim();const hit=d.text.match(/^\s*(?:(?:hey|hi|hallo|merhaba|ey)[\s,!.:-]+)?(?:jarvis|jarwis|jarviz|dsch arvis|dscharvis|jar vies|jarviss|djarvis|carvis|carviz|jervis|yarvis|jarvice|jarvıs)(?=$|[\s,!.?:;’'-])[\s,!.?:;’-]*/iu)
+ if(!hit&&!armed)return
+ const cmd=d.text.slice(hit?hit[0].length:0).trim()
+ if(!cmd){
+ w.until=Date.now()+($('dialog').checked?30000:12000)
+ $('query').textContent='Jarvis';$('answer').textContent='Ich höre zu · Dinliyorum'
+ let o=w.ctx.createOscillator(),g=w.ctx.createGain();g.gain.value=.045;o.frequency.value=740;o.connect(g).connect(w.ctx.destination);o.start();o.stop(w.ctx.currentTime+.12);w.skip=Date.now()+160
+ }else{
+ if(/^(?:gespräch beenden|gespraech beenden|stopp?|ruhemodus|konuşmayı bitir|konusmayi bitir|dur)[.!?]*$/iu.test(cmd)){endRound();$('answer').textContent='Bereit · Hazır';return}
+ w.until=0;await run(cmd,d.lang)
+ if(wake===w&&epoch===session&&$('dialog').checked&&!$('testing').checked){
+  if(player)w.pending=true;else arm(w)
+ }
+ }
+ }catch(e){if(w===wake){disableWake();$('answer').textContent=e.message}}
+ finally{w.check=false;badge(w)}
+}
+$('wake').onclick=async(auto)=>{
+ if(wake)return disableWake()
+ if(rec||(busy&&auto!==true))return
+ let stream,ctx
+ $('wake').disabled=true
+ try{
+ ctx=new AudioContext({sampleRate:16000});await Promise.race([ctx.resume(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Mikrofon bitte per Klick aktivieren')),3000))])
+ stream=await openMic()
+ const src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(1024,1,1)
+ const w=wake={ctx,stream,src,node,until:0,skip:0,temporary:auto===true}
+ stream.getAudioTracks()[0].onended=()=>{if(w===wake)disableWake()}
+ $('wake').className='on';badge(w);state()
+ let blocks=[],quiet=0,count=0,stopBlocks=[],stopQuiet=0,stopCount=0,stopAudio=null
+ node.onaudioprocess=e=>{
+ if(w!==wake)return
+ if(player && $('barge').checked && !step && !$('testing').checked){
+  blocks=[];count=quiet=0;w.active=false;
+  if(stopAudio!==player){stopAudio=player;stopBlocks=[];stopQuiet=stopCount=0;w.interruptPaused=false}
+  if(w.bargeCheck)return;
+  const a=e.inputBuffer.getChannelData(0),pcm=new Int16Array(a.length);let sum=0;
+  for(let i=0;i<a.length;i++){sum+=a[i]*a[i];pcm[i]=Math.max(-32768,Math.min(32767,a[i]*32767))}
+  const rms=Math.sqrt(sum/a.length);$('level').value=Math.min(1,rms*12);
+  stopBlocks.push(pcm);
+  if(rms>Math.max(.004,threshold*.9)){stopCount++;stopQuiet=0}else stopQuiet++;
+  if(!w.interruptPaused && stopCount>=2 && !player.paused){
+   player.pause();w.interruptPaused=true;$('heard').textContent='Ich prüfe deinen Stopp-Befehl …';
+  }
+  if(!stopCount){if(stopBlocks.length>6)stopBlocks.shift();return}
+  if(stopQuiet>=6||stopBlocks.length>=62){
+   const packet=stopBlocks;stopBlocks=[];
+   if(w.interruptPaused)checkBarge(w,packet,player);
+   stopQuiet=stopCount=0;
+  }
+  return;
+ }
+ stopAudio=null;stopBlocks=[];stopQuiet=stopCount=0;w.interruptPaused=false;
+ if(w.temporary||w.check||busy||talk||rec||player||Date.now()<w.skip){blocks=[];count=quiet=0;w.active=false;return}
+ if(!w.active&&w.until&&Date.now()>w.until){w.until=0;badge(w)}
+ const a=e.inputBuffer.getChannelData(0),pcm=new Int16Array(a.length)
+ let sum=0
+ for(let i=0;i<a.length;i++){sum+=a[i]*a[i];pcm[i]=Math.max(-32768,Math.min(32767,a[i]*32767))}
+ if(observe(Math.sqrt(sum/a.length))){blocks=[];count=quiet=0;w.active=false;return}
+ blocks.push(pcm)
+ $('level').value=Math.min(1,Math.sqrt(sum/a.length)*12);if(Math.sqrt(sum/a.length)>threshold){count++;quiet=0;if(!w.active){w.active=true;badge(w)}}else quiet++
+ if(!w.active){if(blocks.length>5)blocks.shift();return}
+ if(quiet>=((step||(fast&&!w.until&&!$('testing').checked))?6:16)||blocks.length>=460){
+ const packet=blocks;blocks=[];w.active=false
+ if(count>=3)checkWake(w,packet,!!w.until)
+ count=quiet=0;badge(w)
+ }
+ }
+ src.connect(node);node.connect(ctx.destination)
+ }catch(e){stream?.getTracks().forEach(x=>x.stop());ctx?.close();wake=null;$('answer').textContent=e.message}
+ finally{$('wake').disabled=false}
+}
+window.addEventListener('pagehide',disableWake)
+
+function state(){
+const listening=!!rec||!!(wake&&!wake.temporary&&(wake.active||wake.until>Date.now()));
+const mode=talk?'speaking':busy?'thinking':listening?'listening':wake&&!wake.temporary?'armed':'idle';
+$('core').dataset.state=mode;
+$('status').textContent=({speaking:'SPRACHAUSGABE',thinking:'VERARBEITE …',listening:'HÖRE ZU',armed:'AKTIV · JARVIS',idle:'BEREIT'})[mode];
+$('mic').disabled=busy||!cloud||!!wake;$('mic').textContent=rec?'■ Stopp':'Mikrofon';
+$('sound').textContent=enabled?'Audio an':'Audio aus';
+}
+let speechEpoch=0,stopping=false;
+async function checkBarge(w,packet,audio){
+ w.bargeCheck=true;
+ try{
+  const d=await post("interrupt",new Blob(packet));
+  if(w!==wake||player!==audio)return;
+  $('heard').textContent='Stopp geprüft: '+(d.text||'Keine klare Sprache');
+  if(d.stop&&$('barge').checked){
+   const permanent=!w.temporary;
+   silence();
+   $('heard').textContent='Sprachausgabe unterbrochen · '+d.text;
+   if(permanent&&wake===w){w.pending=false;arm(w)}
+   return;
+  }
+ }catch(e){if(w===wake)$('heard').textContent='Stopp-Erkennung: '+e.message}
+ finally{
+  w.bargeCheck=false;w.interruptPaused=false;
+  if(player===audio&&audio.paused&&!audio.ended){try{await audio.play()}catch{silence()}}
+ }
+}
+function silence(){
+ speechEpoch++;
+ if(player){const old=player;player=null;old.onended=old.onerror=null;old.pause();URL.revokeObjectURL(old.src)}
+ talk=false;
+ if(wake?.temporary)disableWake();
+ state();
+}
+async function playVoice(path,data){
+ if(!enabled)return
+ const ticket=++speechEpoch;
+ try{
+  const b=await post(path,data);
+  if(!enabled||ticket!==speechEpoch)return
+  if($('barge').checked&&!wake&&!rec&&!$('testing').checked)await $('wake').onclick(true)
+  if(!enabled||ticket!==speechEpoch){if(wake?.temporary)disableWake();return}
+  if(player) {player.pause();URL.revokeObjectURL(player.src)}
+  const audio=new Audio(URL.createObjectURL(b));player=audio;
+  audio.onerror=audio.onended=()=>{if(player===audio){silence();resumeRound()}};
+  await audio.play();if(player===audio){talk=true;state()}
+ }catch(e){
+  if(ticket===speechEpoch){silence();$('voice').textContent='Audio nicht verfügbar / Ses yok'}
+ }
+}
+async function speak(text,lang=tur?'tr':'de'){
+ if(!enabled||!cloud||!text)return
+ await playVoice('say',{text,lang})
+}
+$('barge').onchange=()=>{
+ if(!$('barge').checked && wake?.temporary){
+  const audio=player;disableWake();if(audio?.paused&&!audio.ended)audio.play().catch(()=>{})
+ }
+}
+function demo(q){
+let tr=/aç|kaydet|not al|saniye|hesap makine/i.test(q)
+let action=/rechner|hesap/i.test(q)?'calculator':/paint/i.test(q)?'paint':/editor|defteri/i.test(q)?'editor':/^(notiz|not al)/i.test(q)?'note':/timer|saniye/i.test(q)?'timer':'none'
+return {query:q,lang:tr?'tr':'de',answer:action==='none'?'Lokalen Server starten. / Yerel sunucuyu başlat.':'',action,value:action==='timer'?30:q.replace(/^(notiz|not al)[: ]*/i,'')}}
+async function run(q,detectedLang){
+if(busy||rec||!q)return
+if($('testing').checked){
+ if(typeof q==='string'){$('heard').textContent='Testmodus · Befehle pausiert';return}
+ busy=true;state();try{report(await post('preview',q))}catch(e){$('heard').textContent=e.message}finally{busy=false;state()}return
+}
+busy=true;silence();$('sources').replaceChildren();$('link').hidden=true;$('confirm').hidden=true;$('query').textContent=typeof q==='string'?q:'…';$('answer').textContent='…'
+const answerTicket=speechEpoch;
+try{
+let d=cloud?await(typeof q==='string'?post('ask',{q,lang:detectedLang||$('lang').value}):post('voice',q)):demo(q)
+$('link').hidden=true
+if(/^https:\/\/(de|tr)\.wikipedia\.org\/\?curid=\d+$/.test(d.source||'')){
+$('link').href=d.source;$('link').textContent='Wikipedia ↗';$('link').hidden=false}
+if(d.source==='https://open-meteo.com/'||d.source?.startsWith('https://www.google.com/search?q=')){
+ $('link').href=d.source;$('link').textContent=d.source.includes('open-meteo')?'Wetterdaten · Open-Meteo ↗':'Google ↗';$('link').hidden=false}
+$('sources').replaceChildren();for(const [i,src] of (d.sources||[]).entries()){try{const u=new URL(src.url);if(u.protocol!=='https:')continue;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(i+1)+'. '+src.title+(src.read?' · Webseite':' · Suchauszug');$('sources').append(a,document.createElement('br'));if(src.excerpt){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');s.textContent='Originalauszug';p.textContent=src.excerpt;d.append(s,p);$('sources').append(d)}}catch{}}
+tur=d.lang==='tr';$('query').textContent=d.query
+let a=d.action,v=d.value,label=({calculator:t('Rechner öffnen','Hesap makinesini aç'),editor:t('Editor öffnen','Not Defteri aç'),paint:'Paint',note:t('Notiz speichern · ','Notu kaydet · ')+v,timer:'Timer · '+v+' s',cancel:t('Timer stoppen','Sayacı durdur'),closeapp:t('Programm schließen · ','Programı kapat · ')+v,lockpc:t('PC sperren','Bilgisayarı kilitle')})[a]
+if(a==='timer'&&!(Number.isInteger(+v)&&v>0&&v<=86400))label=null
+$('answer').textContent=d.answer||label
+if(typeof label==='string'){
+let b=$('confirm');b.hidden=false;b.textContent='✓ '+label;b.onclick=async()=>{
+b.hidden=true;silence()
+try{if(a==='timer'){end=Date.now()+v*1000;alarmTR=tur}else if(a==='cancel')end=0;else await post('act',{action:a,value:v})
+$('answer').textContent=t('Erledigt.','Tamam.')}catch(e){$('answer').textContent=e.message}}}
+if(answerTicket===speechEpoch)await speak(d.answer||label||"")
+}catch(e){$('answer').textContent=e.message}finally{busy=false;state()}}
+async function listen(){
+if(busy||!cloud||wake)return
+if(rec){if(rec.state==='recording')rec.stop();return}
+silence();busy=true;state();let stream
+try{stream=await openMic();const wasTest=$('testing').checked;let r=new MediaRecorder(stream,{mimeType:'audio/webm'}),parts=[]
+r.ondataavailable=e=>parts.push(e.data);r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());rec=null;if(wasTest&&!$('testing').checked){state();return}run(new Blob(parts,{type:'audio/webm'}))}
+r.start();rec=r;setTimeout(()=>{if(r.state==='recording')r.stop()},30000)
+}catch(e){stream?.getTracks().forEach(x=>x.stop());$('answer').textContent=e.message}finally{busy=false;state()}}
+$('stopSpeech').onclick=()=>{silence();resumeRound()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){silence();resumeRound()}});
+$('sound').onclick=()=>{enabled=!enabled;silence();resumeRound()};$('form').onsubmit=e=>{e.preventDefault();if(!busy&&!rec){run($('entry').value.trim());$('entry').value=''}};$('mic').onclick=$('orb').onclick=listen
+$('answer').textContent='Willkommen.';$('query').textContent='Merhaba  /  DE + TR';$('entry').placeholder='Frag mich … / Bana sor …'
+$('voice').textContent=cloud?'LOKAL  /  OLLAMA + WHISPER':'OFFLINE • TEST'
+$('help').textContent='Bedienung & Datenschutz / Kullanım'
+$('info').textContent='„Jarvis“ aktivieren → „Jarvis, öffne den Rechner“ oder „Jarvis“ sagen und auf den Ton warten. Im aktiven Modus werden auch Gespräche im Raum lokal transkribiert. Aus schaltet das Mikrofon ab. / Jarvis deyip sesi bekle. Alternativ MIC → sprechen → STOP · 30 s. Spracherkennung lokal. Programme starten direkt. „Suche nach …“ öffnet Google. „Suche auf Wikipedia nach …“ liest einen Auszug vor. Suchbegriffe gehen an den gewählten Dienst. Wetter über Open-Meteo · Standardort konfigurierbar. Ortsname bzw. Koordinaten werden online abgefragt. / Hava durumu için konum Open-Meteo’ya gönderilir. Timer läuft im offenen Tab. / MIC → konuş → STOP. Programlar doğrudan açılır.'
+for(let x of ['Wetter heute','Yarın hava nasıl?','Programme','PC-Status','Was weißt du über mich?','Meine Notizen','Bilgisayarın durumu','Rechner öffnen','Paint aç','Not al: Süt','Timer 30 Sekunden']){let b=document.createElement('button');b.textContent=x;b.onclick=()=>run(x);$('chips').append(b)}
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString();$('timer').textContent=end?'◷ '+Math.ceil((end-Date.now())/1000)+' s':'JARVIS  /  3.0';if(end&&Date.now()>=end){end=0;let msg=alarmTR?'Süre doldu!':'Zeit abgelaufen!';$('answer').textContent=msg;if(!busy&&!rec&&!player)speak(msg)}},500);state()
+const c=$('orb').getContext('2d'),pi=Math.PI,TAU=2*pi;
+c.translate(360,360);
+$('orb').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();listen()}});
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let lastFrame=0;
+function arc(r,a,b,w,col){c.beginPath();c.arc(0,0,r,a,b);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+function polygon(r,sides,rot){c.beginPath();for(let i=0;i<=sides;i++){const a=rot+i*TAU/sides,x=Math.cos(a)*r,y=Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()}
+function draw(ms){
+ requestAnimationFrame(draw);
+ const live=rec||talk||busy||wake?.active,pace=reduceMotion.matches?650:live?33:60;
+ if(document.hidden||ms-lastFrame<pace)return;lastFrame=ms;
+ const z=reduceMotion.matches?0:ms/1000;
+ const level=Number($('level').value)||0,energy=reduceMotion.matches ? .10 : talk ? .85 : rec||wake?.active ?Math.min(1,.25+level):busy?.46:.12;
+ c.clearRect(-360,-360,720,720);
+ let haze=c.createRadialGradient(0,0,20,0,0,330);
+ haze.addColorStop(0,'#1f120a');haze.addColorStop(.38,'#1a0e08');haze.addColorStop(.65,'#31170850');haze.addColorStop(1,'#00000000');
+ c.fillStyle=haze;c.fillRect(-360,-360,720,720);
+ // Angular machined shell and inset bevels: Obsidian.
+ for(let i=0;i<3;i++){polygon(324-i*11,6,pi/6);c.strokeStyle=['#454043','#120e0c','#735036'][i];c.lineWidth=[9,5,2][i];c.stroke()}
+ polygon(284,6,pi/6);c.strokeStyle='#322922';c.lineWidth=2;c.stroke();
+ for(let i=0;i<6;i++){let a=pi/6+i*pi/3;c.save();c.rotate(a);c.strokeStyle=i%2?'#9c5529':'#ff9b38';c.lineWidth=3;c.beginPath();c.moveTo(301,-22);c.lineTo(310,-14);c.lineTo(310,14);c.lineTo(301,22);c.stroke();c.restore()}
+ arc(263,0,TAU,1,'#80522b66');arc(249,0,TAU,2,'#44352e');arc(236,0,TAU,1,'#dc74294c');
+ for(let i=0;i<72;i++){const a=i*TAU/72,major=i%6===0;c.strokeStyle=major?'#c88048':'#5c4030';c.lineWidth=major?2.3:1;c.beginPath();c.moveTo(Math.cos(a)*(major?250:255),Math.sin(a)*(major?250:255));c.lineTo(Math.cos(a)*263,Math.sin(a)*263);c.stroke()}
+ for(let i=0;i<3;i++){let a=z*.13+i*TAU/3;arc(272,a,a+.63,3,'#ff9348');arc(282,-a,-a+.29,2,'#9b5731')}
+ // Phantom-inspired liquid wave sphere. Warm orange, gold and near-white ribbons.
+ const radius=206+energy*6;
+ let orb=c.createRadialGradient(-52,-65,8,0,0,radius);orb.addColorStop(0,'#2d160b');orb.addColorStop(.60,'#140c09');orb.addColorStop(.86,'#341506');orb.addColorStop(1,'#d6682144');
+ c.beginPath();c.arc(0,0,radius,0,TAU);c.fillStyle=orb;c.fill();c.strokeStyle='#ffae7150';c.lineWidth=1.5;c.stroke();
+ c.save();c.beginPath();c.arc(0,0,radius,0,TAU);c.clip();
+ const bands=12,wave=c.createLinearGradient(-radius,-radius*.6,radius,radius*.6);
+ wave.addColorStop(0,'#74301108');wave.addColorStop(.20,'#b84d1b80');wave.addColorStop(.42,'#ff9c42');wave.addColorStop(.58,'#ffe0b4');wave.addColorStop(.77,'#ff7429');wave.addColorStop(1,'#78270830');
+ for(let j=0;j<bands;j++){
+  const p=j/(bands-1),offset=(p-.5)*95;
+  c.beginPath();for(let i=0;i<=130;i++){
+   const x=(i/130*2-1)*radius,cap=Math.sqrt(Math.max(0,1-(x/radius)**2));
+   const phase=x/radius*3.1+z*.75+j*.15;
+   const y=cap*(offset+Math.sin(phase)*55+Math.sin(phase*1.9-z*.39)*22+energy*18*Math.sin(x*.035-z*3+j*.24));
+   i?c.lineTo(x,y):c.moveTo(x,y);
+  }c.strokeStyle=wave;c.globalAlpha=.42+.39*Math.sin(p*pi);c.lineWidth=1.2+(1-Math.abs(p-.5)*2)*1.6;c.stroke();
+ }
+ c.globalAlpha=1;
+ // A tilted family of luminous flowing arcs wraps around the sphere.
+ c.save();c.rotate(-.74);
+ const wrap=c.createLinearGradient(-radius,0,radius,0);wrap.addColorStop(0,'#80311622');wrap.addColorStop(.28,'#ff8b35bb');wrap.addColorStop(.54,'#ffd3a8ee');wrap.addColorStop(.82,'#e4732d88');wrap.addColorStop(1,'#8e321418');
+ for(let j=0;j<7;j++){
+ c.beginPath();for(let i=0;i<=100;i++){const a=i*TAU/100,x=Math.cos(a)*(radius-4),y=Math.sin(a)*(36+j*7+Math.sin(a*3+z*.61+j*.16)*10+energy*9);i?c.lineTo(x,y):c.moveTo(x,y)}
+ c.strokeStyle=wrap;c.lineWidth=1.05;c.stroke();
+ }c.restore();c.restore();
+ arc(radius,pi*.94,pi*1.56,2,'#ffb9799e');arc(radius,pi*.04,pi*.4,2,'#ff8f3daa');
+ // Center level indicator: activity follows live microphone and speaking state.
+ const count=21;for(let i=0;i<count;i++){const x=(i-(count-1)/2)*8.5,edge=Math.sin((i+1)*pi/(count+1));const h=5+edge*(14+energy*55)*(.48+.52*Math.abs(Math.sin(z*3+i*.72)));c.fillStyle=i%3?'#ffac69':'#ffe6c8';c.globalAlpha=.84;c.fillRect(x-1.6,-h/2,3.2,h)}c.globalAlpha=1;
+}
+requestAnimationFrame(draw);
+;let lastWarn=0
+const metrics=[['cpu','CPU','%'],['ram','RAM','%'],['ct','CPU','°C'],['gt','GPU','°C'],['gpu','GPU','%'],['free','SYSTEM','GiB'],['down','↓ RX','Mbit/s'],['up','↑ TX','Mbit/s']]
+async function refreshStats(){
+ try{
+ let d=await post('stats',{})
+ if(!d.stamp)throw Error()
+ $('live').textContent='● LIVE'
+ $('grid').replaceChildren()
+ for(let [k,label,unit] of metrics){
+ let el=document.createElement('div'),num=document.createElement('strong'),name=document.createElement('span'),u=document.createElement('span');
+ name.className='metric-name';name.textContent=label+(k==='ct'||k==='gt'?' TEMP':'');u.className='unit';u.textContent=unit;
+ num.textContent=d[k]??'–';num.append(u);el.append(name,num);
+ const track=document.createElement('span'),fill=document.createElement('i');track.className='metric-track';
+ const value=Number.parseFloat(d[k]);const max=unit==='%'?100:unit==='°C'?100:null;
+ if(max&&Number.isFinite(value))fill.style.width=Math.max(0,Math.min(100,value/max*100))+'%';else fill.className='na';
+ track.append(fill);el.append(track);$('grid').append(el)}
+ $('fans').textContent='Lüfter · '+(d.fans?.join(' / ')||'—')
+ $('tops').textContent='Sichtbare CPU-Prozesse · '+(d.top.join(' / ')||'…')
+ $('warn').hidden=!d.alerts.length
+ if(d.alerts.length){
+ let msg=t('Temperaturwarnung. ','Sıcaklık uyarısı. ')+d.alerts.join(', ')
+ $('warn').textContent=msg
+ if(Date.now()-lastWarn>120000&&!busy&&!talk&&!rec&&enabled){lastWarn=Date.now();await speak(msg)}
+ }else lastWarn=0
+ }catch{$('live').textContent='OFFLINE';$('grid').replaceChildren();$('tops').textContent=$('fans').textContent='';$('warn').hidden=true}
+ setTimeout(refreshStats,2200)
+}
+$('speed').onclick=async()=>{
+ $('speed').disabled=true
+ const measure=async up=>{
+ let size=up?2000000:10000000,body=up?new Uint8Array(size):undefined
+ let start=performance.now()
+ let r=await fetch('https://speed.cloudflare.com/'+(up?'__up':'__down?bytes='+size),{method:up?'POST':'GET',body,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)})
+ let data=await r.arrayBuffer()
+ if(!r.ok||(!up&&data.byteLength!==size))throw Error()
+ return (size*.008/(performance.now()-start)).toFixed(1)+' Mbit/s'
+ }
+ let res=$('result');res.textContent='↓ …'
+ try{res.textContent='↓ '+await measure(false);let down=res.textContent;res.textContent+='  ↑ …';res.textContent=down+'  ↑ '+await measure(true)}
+ catch{res.textContent+=' · Test fehlgeschlagen'}
+ finally{$('speed').disabled=false}
+}
+refreshStats()
+
+;let settings=()=>({style:$('styleSel').value,greeting:$('welcomeSel').value})
+async function saveVoice(){
+ try{await post('settings',settings());$('saved').textContent=' Gespeichert'}catch{$('saved').textContent=' Speichern fehlgeschlagen'}
+}
+$('styleSel').onchange=$('welcomeSel').onchange=saveVoice
+$('previewVoice').onclick=async()=>{
+ if(rec||busy)return
+ silence();busy=true;state()
+ try{
+  const opts=settings()
+  if(opts.greeting==='off')opts.greeting=$('lang').value==='tr'?'tr':'de'
+  await playVoice('sample',opts)
+ }finally{busy=false;state()}
+}
+post('brain',{}).then(d=>{$('voice').textContent='LOKAL · '+d.model+' + Whisper'}).catch(()=>{})
+post('preferences',{}).then(d=>{
+ $('styleSel').value=d.style;$('welcomeSel').value=d.greeting
+ if(d.text&&$('answer').textContent==='Willkommen.')$('answer').textContent=d.text
+}).catch(()=>{})
+</script></body></html>
