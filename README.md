@@ -64,6 +64,19 @@ Für zusätzliche Temperatur- und Lüfterdaten kann [LibreHardwareMonitor](https
 - Notizen, Korrekturen und gespeicherte Fakten liegen lokal unverschlüsselt vor. „Neues Gespräch“ entfernt keine dauerhaft gespeicherten Fakten. Der Dialogkontext umfasst bis zu sechs kurze Gesprächsrunden.
 - Jarvis ist für einen einzelnen Benutzer auf dem eigenen PC gedacht. Den lokalen Server nicht freigeben. Vor dem Schließen von Programmen offene Arbeit speichern.
 
+### Automatische Spracherkennung
+
+Beim ersten Start nach diesem Update stehen Sprache und Modell auf **Automatisch**. Deutsch und Türkisch werden pro Aufnahme unterschieden. Beide Einstellungen lassen sich einzeln festlegen.
+
+- Unter sechs Sekunden startet Jarvis mit Whisper Small. Bei längeren Aufnahmen nutzt er bevorzugt ein bereits installiertes Large v3 Turbo, danach Medium oder Small.
+- Bei unsicherer Erkennung versucht Jarvis im Automatikmodus höchstens ein weiteres installiertes Modell. Bleibt die Erkennung unsicher, führt er den Befehl nicht aus. Ein Modellwechsel kann die Antwort verzögern.
+- Medium und Large v3 Turbo sind optionale Downloads über die Modellauswahl. Der frühere Modus „Turbo“ nutzte Small mit einem kürzeren Zeitfenster. Large v3 Turbo verwendet eigene Modellgewichte.
+- Zum Testen **Nur testen** aktivieren und zum Beispiel „Wie spät ist es?“ und „Saat kaç?“ sagen. Die Anzeige nennt Modell, Sprache und Laufzeit pro Versuch.
+
+### Vorlesen unterbrechen
+
+**Sprach-Stopp bei Wiedergabe** einschalten und „Jarvis, stopp“ oder „Jarvis, dur“ sagen. Während der Prüfung läuft die Ausgabe weiter. Lautstärke allein und einzelne Stoppwörter reichen nicht aus. Bei Hörproben oder Antworten mit den Wörtern „Stop“, „Stopp“ oder „Dur“ ist der Sprach-Stopp zum Schutz vor Rückkopplung gesperrt. **Esc** und die **Stopp**-Taste bleiben verfügbar. Nach der Wiedergabe ignoriert Jarvis 650 Millisekunden Nachhall. Das Verfahren erkennt keine Sprecheridentität.
+
 ## Tests
 
 Die ersten beiden Prüfungen brauchen keine Modelle. Für die Audiotests ist Node.js ab Version 18 erforderlich. Der Windows-Integrationstest verwendet die eingerichtete Python-Umgebung und einen temporären Datenordner.
@@ -71,7 +84,7 @@ Die ersten beiden Prüfungen brauchen keine Modelle. Für die Audiotests ist Nod
 ```powershell
 py -3.12 -m unittest -v test_modules
 node test_ui.js
-.\.venv\Scripts\python.exe pruefe_desktop.py
+.\.venv\Scripts\python.exe -m unittest -v pruefe_desktop test_speech
 ```
 
 ## Stand und nächste Schritte

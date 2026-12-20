@@ -74,33 +74,48 @@ def save_speech(**changes):
         tmp=speech_file.with_suffix(".tmp")
         tmp.write_text(json.dumps(cfg),encoding="utf8")
         tmp.replace(speech_file)
-def medium_present():
-    return all((medium_dir/f).is_file() for f in ("model.bin","config.json","tokenizer.json","vocabulary.txt")) and (medium_dir/"model.bin").stat().st_size>100_000_000
-active_model="turbo"
+model_dirs={"small":base_dir/"whisper","medium":medium_dir,"turbo":base_dir/"whisper-large-v3-turbo"}
+model_repos={"medium":"Systran/faster-whisper-medium","turbo":"mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
+
+def installed(name):
+    folder=model_dirs[name]
+    required=["config.json","tokenizer.json","model.bin"]
+    if name=="turbo":required.append("preprocessor_config.json")
+    try:
+        return (all((folder/f).is_file() for f in required)
+                and any((folder/f).is_file() for f in ("vocabulary.txt","vocabulary.json"))
+                and (folder/"model.bin").stat().st_size>100_000_000)
+    except OSError:
+        return False
+
+def preferred_model():
+    mode=read_speech().get("mode13","auto")
+    return mode if mode in model_dirs and installed(mode) else "auto"
+
+active_model="auto"
 model_status="Bereit"
 switching=False
 def model_info():
     cfg=read_speech()
-    return dict(model=active_model,status=model_status,ready=medium_present(),loading=switching,mic=cfg.get("mic",""),fast=cfg.get("fast",False),language=cfg.get("language","auto"))
+    return dict(model=active_model,status=model_status,ready=installed("medium"),turboReady=installed("turbo"),loading=switching,mic=cfg.get("mic",""),fast=cfg.get("fast",False),language=cfg.get("language13","auto"))
 def change_model(name):
     global active_model,model_status,switching
     try:
-        if name=="medium" and not medium_present():
-            model_status="Medium wird geladen · Small bleibt verfügbar"
+        if name in model_repos and not installed(name):
+            model_status=name.title()+" wird heruntergeladen …"
             from huggingface_hub import snapshot_download
-            snapshot_download("Systran/faster-whisper-medium",local_dir=str(medium_dir),allow_patterns=["model.bin","*.json","vocabulary.txt"],max_workers=2)
-            if not medium_present():raise ValueError("unvollständig")
+            snapshot_download(model_repos[name],local_dir=str(model_dirs[name]),
+                              allow_patterns=["model.bin","*.json","vocabulary.txt"],max_workers=2)
+            if not installed(name):raise ValueError("unvollständig")
         model_status="Modell wird gestartet …"
         with model_lock:
-            recognizer.cache_clear()
-            gc.collect()
-            try:recognizer(name)
+            try:recognizer("small" if name=="auto" else name)
             except Exception:
                 recognizer("small")
                 active_model="small"
                 raise
             active_model=name
-            save_speech(model=name,mode12=name)
+            save_speech(model=name,mode13=name)
             model_status="Bereit"
     except Exception as e:
         print("Modell:",e)
@@ -108,46 +123,59 @@ def change_model(name):
     finally:switching=False
 def switch(name):
     global switching,model_status
-    if name not in ("small","medium","turbo"):raise ValueError
+    if name not in ("auto","small","medium","turbo"):raise ValueError
     with request_lock:
         if switching:return
         switching=True
         model_status="Startet …"
         threading.Thread(target=change_model,args=(name,),daemon=True).start()
+def model_order(seconds,compare):
+    extras=[m for m in ("turbo","medium") if installed(m)]
+    if active_model=="auto":
+        order=extras+["small"] if seconds>=6 else ["small"]+extras
+    else:
+        order=[active_model]+[m for m in ["small"]+extras if m!=active_model]
+    return order if compare else order[:2 if active_model=="auto" else 1]
+
 def timed_speech(raw,pcm,lang,compare=False):
+    samples=decode_samples(raw,pcm)
+    audible=samples.size>=1600 and np.max(np.abs(samples))>=.003
     with model_lock:
         results=[]
-        for name in ([active_model,("small" if active_model=="medium" else "medium")] if compare and medium_present() else [active_model]):
+        for name in model_order(samples.size/16000,compare):
+            start=time.perf_counter()
+            quality={}
             try:
-                recognizer(name)
-                t=time.perf_counter()
-                text,language=transcribe(raw,pcm,lang,name)
-                results.append(dict(model=name,text=text,lang=language,seconds=round(time.perf_counter()-t,2)))
-            except Exception:
-                if not results:raise
-                results.append(dict(model=name,text="Vergleich fehlgeschlagen",seconds=0))
-        if len(results)>1:recognizer(active_model)
-        return dict(results[0],results=results)
+                text,language=transcribe(samples,True,lang,name,quality)
+            except Exception as exc:
+                print("Spracherkennung",name,exc,flush=True)
+                text,language="",""
+                quality=dict(uncertain=True,notice="Modell konnte die Aufnahme nicht verarbeiten.")
+            results.append(dict(model=name,text=text,lang=language,**quality,
+                                seconds=round(time.perf_counter()-start,2)))
+            if not audible or (not compare and not quality["uncertain"]):break
+        best=next((r for r in results if not r["uncertain"]),results[0])
+        return dict(best,results=results)
+
+# Vor dem Laden eines anderen Modells den belegten Speicher freigeben.
+_loaded_name=None
+def recognizer(name="small"):
+    global _loaded_name
+    if name!=_loaded_name:
+        _load_model.cache_clear()
+        gc.collect()
+        _loaded_name=name
+    return _load_model(name)
 
 @functools.lru_cache(1)
-def recognizer(name="small"):
+def _load_model(name):
     from faster_whisper import WhisperModel
     class Bilingual(WhisperModel):
-        window=3000
-        reuse=None
-        def encode(self,features):
-            if self.window==3000:return super().encode(features)
-            trimmed=np.ascontiguousarray(features[:,:self.window])
-            if self.reuse is not None and np.array_equal(self.reuse[0],trimmed):
-                return self.reuse[1]
-            out=super().encode(trimmed)
-            self.reuse=(trimmed.copy(),out)
-            return out
         def detect_language(self,*args,**kwargs):
             _,_,probs=super().detect_language(*args,**kwargs)
             pair=sorted(((l,p) for l,p in probs if l in {"tr","de"}),key=lambda z:-z[1])
             return pair[0][0],pair[0][1],pair
-    return Bilingual(str(medium_dir if name=="medium" else base_dir/"whisper"),device="cpu",compute_type="int8",cpu_threads=max(2,min(6,(os.cpu_count() or 4)//2)),local_files_only=True)
+    return Bilingual(str(model_dirs[name]),device="cpu",compute_type="int8",cpu_threads=max(2,min(6,(os.cpu_count() or 4)//2)),local_files_only=True)
 import numpy as np
 profile=base_dir/"jarvis-muster.npz"
 def features(raw):
@@ -195,8 +223,7 @@ def learn(raw,first):
         refs=training.copy();training.clear()
     return {"ok":True}
 
-def transcribe(audio,raw=False,lang=None,name="small"):
-    import numpy as np
+def decode_samples(audio,raw):
     if raw:
         samples=np.frombuffer(audio,dtype="<i2").astype(np.float32)/32768
     else:
@@ -205,27 +232,37 @@ def transcribe(audio,raw=False,lang=None,name="small"):
             conv=av.AudioResampler(format="flt",layout="mono",rate=16000)
             chunks=[out.to_ndarray().reshape(-1) for frame in f.decode(audio=0) for out in conv.resample(frame)]
             chunks.extend(out.to_ndarray().reshape(-1) for out in conv.resample(None))
-        if not chunks:return "",""
+        if not chunks:return np.empty(0,dtype=np.float32)
         samples=np.concatenate(chunks)
+    return samples
+
+def transcribe(audio,raw=False,lang=None,name="small",quality=None):
+    if quality is None:quality={}
+    quality.update(uncertain=True,notice="Keine klare Sprache erkannt.")
+    samples=audio if isinstance(audio,np.ndarray) else decode_samples(audio,raw)
     if samples.size<1600 or np.max(np.abs(samples))<.003:return "",""
     if lang not in ("de","tr"):lang=None
     peak=float(np.max(np.abs(samples)))
-    samples=np.pad(samples*min(8.,.87/peak),(3200,4800))
+    clipping=float(np.mean(np.abs(samples)>.995))
+    quality["notice"]=("Mikrofon übersteuert – Eingangspegel senken." if clipping>.01 else "Sehr leise – Mikrofon und Abstand prüfen." if peak<.035 else "")
+    samples=np.pad(samples*min(8.,.87/peak),(3200,4800) if lang=="tr" else (4000,6400))
     engine=recognizer(name)
-    # Whisper uses 100 frames/s. Keep the whole recording, including padding.
-    frames=min(3000,max(650,((len(samples)+15999)//16000+2)*100))
-    for window in ([frames,3000] if name=="turbo" and frames<3000 else [3000]):
-        engine.window=window
-        try:
-            parts,info=engine.transcribe(samples,language=lang,beam_size=3,temperature=0.0,vad_filter=True,vad_parameters=dict(min_silence_duration_ms=750,speech_pad_ms=350),condition_on_previous_text=False,without_timestamps=(name=="turbo"),hotwords="Jarvis, Erschaffer, Steam, Chrome, Spotify, Excel, Word, Paint, PC, CPU, GPU, Saat kaç, bilgisayarım")
-            text=" ".join(p.text for p in parts if p.avg_logprob>-1.2).strip()
-            if window!=3000 and (len(text)>max(90,len(samples)*35/16000) or re.search(r"(.{15,})\s*\1",text)):continue
-            if text or window==3000:return text,info.language
-        except (ValueError,RuntimeError,TypeError):
-            if window==3000:raise
-        finally:
-            engine.reuse=None
-            engine.window=3000
+    hints={"de":"Jarvis, öffne, Steam, PC, CPU, GPU","tr":"Jarvis, Erschaffer, Steam, Chrome, Spotify, Excel, Word, Paint, PC, CPU, GPU, Saat kaç, bilgisayarım"}
+    parts,info=engine.transcribe(
+        samples,language=lang,beam_size=3 if name=="turbo" or lang=="tr" else 5,
+        temperature=0.0,vad_filter=True,
+        vad_parameters=dict(min_silence_duration_ms=750,speech_pad_ms=350) if lang=="tr" else dict(threshold=.35,min_silence_duration_ms=850,speech_pad_ms=420),
+        condition_on_previous_text=False,without_timestamps=(name=="turbo" or lang!="tr"),
+        hotwords=hints.get(lang,"Jarvis, Steam, PC"))
+    segments=list(parts)
+    text=" ".join(p.text.strip() for p in segments).strip()
+    text=re.sub(r"^(?P<prefix>(?:Jarvis[,.!]?\s+)?(?:öffne|starte)),\s+",r"\g<prefix> ",text,flags=re.I)
+    weak_language=lang is None and info.language_probability<.25 and len(text.split())>1
+    quality["uncertain"]=not text or weak_language or any(p.avg_logprob<-.95 or (p.no_speech_prob>.6 and p.avg_logprob<-.55) for p in segments)
+    if quality["uncertain"] and not quality["notice"]:
+        quality["notice"]="Unsicher erkannt – bitte prüfen." if text else "Keine deutliche Sprache erkannt."
+    return text,info.language
+
 @functools.lru_cache(None)
 def speaker(lang):
     from piper import PiperVoice
@@ -754,7 +791,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/speechprefs":
                 data=json.loads(raw)
                 if "mic" in data and isinstance(data["mic"],str):save_speech(mic=data["mic"][:240])
-                if data.get("language") in ("de","tr","auto"):save_speech(language=data["language"])
+                if data.get("language") in ("de","tr","auto"):save_speech(language13=data["language"])
                 if isinstance(data.get("fast"),bool):save_speech(fast=data["fast"])
                 return self.send({"ok":True})
             if self.path=="/interrupt":return self.send(interrupt(raw,self.headers.get("X-Lang")))
@@ -781,7 +818,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/voice":
                 result=timed_speech(raw,False,self.headers.get("X-Lang"))
                 text,lang=result["text"],result["lang"]
-                if not text:return self.send(dict(query="",lang="de",action="none",answer="Bitte wiederholen."))
+                if result["uncertain"]:
+                    return self.send(dict(query=text,lang=lang or "de",action="none",answer=result["notice"] or "Bitte wiederholen.",review=True))
                 return self.send(ask(text,lang))
             if self.path=="/ask":return self.send(ask(json.loads(raw)["q"][:2000],json.loads(raw).get("lang","")))
             if self.path=="/say":return self.send(say(**json.loads(raw)),"audio/wav")
@@ -822,23 +860,23 @@ ask=router.ask
 
 def interrupt(raw,lang=None):
     if not 2000<=len(raw)<=192000:return dict(stop=False,text="")
-    # Dedicated short recognition path. Existing Whisper instance is reused.
+    samples=decode_samples(raw,True)
+    peak=float(np.max(np.abs(samples)))
+    if peak<.003:return dict(stop=False,text="")
+    samples=np.pad(samples*min(8.,.8/peak),(1600,3200))
     with model_lock:
-        engine=recognizer(active_model)
-        samples=np.frombuffer(raw,dtype="<i2").astype(np.float32)/32768
-        if not len(samples) or np.max(np.abs(samples))<.002:return dict(stop=False,text="")
-        samples=np.pad(samples*min(8.,.8/max(.001,float(np.max(np.abs(samples))))),(1600,3200))
-        engine.window=min(3000,max(650,((len(samples)+15999)//16000+2)*100)) if active_model in ("turbo","small") else 3000
-        try:
-            parts,info=engine.transcribe(samples,language=None,beam_size=1,temperature=0,condition_on_previous_text=False,without_timestamps=True,vad_filter=False,hotwords="Jarvis Stopp Stop Warte Hör auf Dur Sus Bekle")
-            text=" ".join(p.text for p in parts if p.avg_logprob>-1.2).strip()
-        finally:engine.window=3000;engine.reuse=None
-    return dict(stop=is_stop(text),text=text)
+        engine=recognizer("small" if active_model=="auto" else active_model)
+        parts,_=engine.transcribe(samples,language=lang if lang in ("de","tr") else None,
+            beam_size=3,temperature=0,condition_on_previous_text=False,
+            without_timestamps=True,vad_filter=False,hotwords="Jarvis")
+        segments=list(parts)
+    text=" ".join(p.text.strip() for p in segments).strip()
+    clear=all(p.avg_logprob>=-.75 and p.no_speech_prob<.5 for p in segments)
+    return dict(stop=clear and is_stop(text),text=text)
+
 def is_stop(text):
-    x=normalized(text)
-    x=re.sub(r"[^\w ]"," ",x);x=" ".join(x.split())
-    x=re.sub(r"^(?:(?:hey|hallo|ey) )?(?:jarvis|jarwis|jarviz|jervis|carvis|yarvis|jarviss|dscharvis|jarvice|jarvıs) ","",x)
-    return bool(re.fullmatch(r"(?:bitte |lutfen )?(?:stopp?|warte(?: kurz)?|hor auf|hoer auf|dur|sus|bekle|yeter)(?: bitte| lutfen)?",x))
+    words=" ".join(re.sub(r"[^\w ]"," ",normalized(text)).split())
+    return bool(re.fullmatch(r"(?:(?:hey|hallo|ey) )?(?:jarvis|jarwis|jarviz|jervis|carvis|yarvis|jarviss|dscharvis|jarvice|cervis|ja wiss) (?:stopp?|dur)",words))
 
 PAGE=Path(__file__).with_name("ui.html").read_text(encoding="utf-8-sig")
 if __name__=="__main__":
@@ -849,8 +887,7 @@ if __name__=="__main__":
         try:request("tags",timeout=3)
         except OSError:setup()
         else:load_voices()
-    desired=read_speech().get("mode12","turbo")
-    if desired not in ("small","medium","turbo") or (desired=="medium" and not medium_present()):desired="turbo"
+    desired=preferred_model()
     switch(desired)
     threading.Thread(target=monitor,daemon=True).start()
     server=ThreadingHTTPServer(("127.0.0.1",0),Handler)

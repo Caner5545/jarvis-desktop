@@ -25,7 +25,7 @@ footer{max-width:1600px;margin:0 auto;padding:10px clamp(15px,3vw,48px) 17px;dis
 <div id="dash">
 <aside id="controls" class="plate"><div class="section-label">Sprachsteuerung <span>◆</span></div>
 <div class="control-group" id="listening"><h2>Eingabe</h2><label class="field">Sprache<select id="lang" aria-label="Sprache"><option value="auto">Automatisch · DE + TR</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select></label><label class="field">Mikrofon<select id="device" aria-label="Mikrofon"><option value="">Standardmikrofon</option></select></label><meter min="0" max="1" value="0" id="level" aria-label="Mikrofonpegel"></meter><label class="check"><input type="checkbox" id="testing">Nur testen – keine Befehle</label><p id="heard" aria-live="polite"></p></div>
-<div class="control-group" id="speechpanel"><h2>Spracherkennung</h2><strong id="activeModel">Whisper Small</strong><span id="modelState">Verbinde …</span><button id="turboModel">Turbo</button><button id="switchModel" disabled>Medium laden</button><button id="calibrate">Mikrofon kalibrieren</button><label class="check"><input id="barge" type="checkbox">Sprach-Stopp bei Wiedergabe</label><label class="check"><input id="dialog" type="checkbox">Gespräch · 30 s</label><details><summary>Sprachtest &amp; Datenschutz</summary><p>„Nur testen“ zeigt die erkannten Wörter ohne Ausführung. Turbo verwendet Small mit kürzeren Zeitfenstern. Nach dem Medium-Download kannst du beide Modelle vergleichen. Die Zeitangabe enthält keine Modell-Ladezeit.</p><label class="check"><input type="checkbox" id="compare" disabled>Vergleichsmodell testen</label><p>Im Gespräch hört Jarvis nach jeder Antwort 30 Sekunden auf Folgefragen. Andere Personen im Raum können dann Befehle auslösen. „Gespräch beenden“ oder „Konuşmayı bitir“ beendet die Runde. „Aus“ schaltet die Aktivierung ab.</p><p>Bei aktiviertem Sprach-Stopp wird das Mikrofon während der Wiedergabe geöffnet. Die Spracherkennung bleibt lokal. Medium wird einmalig von Hugging Face geladen. Mikrofonauswahl und Sprache werden lokal gespeichert. Bei automatischer Suche können Fragen an Suchdienste gehen.</p></details></div>
+<div class="control-group" id="speechpanel"><h2>Spracherkennung</h2><strong id="activeModel">Automatische Auswahl</strong><span id="modelState">Verbinde …</span><label class="field">Modell<select id="switchModel" disabled><option value="auto">Automatisch</option><option value="small">Small</option><option value="medium">Medium</option><option value="turbo">Large v3 Turbo</option></select></label><button id="calibrate">Mikrofon kalibrieren</button><label class="check"><input id="barge" type="checkbox">Sprach-Stopp bei Wiedergabe</label><label class="check"><input id="dialog" type="checkbox">Gespräch · 30 s</label><details><summary>Sprachtest &amp; Datenschutz</summary><p>„Nur testen“ zeigt die erkannten Wörter ohne Ausführung. Automatisch nutzt bei kurzen Aufnahmen Small und ab sechs Sekunden bevorzugt ein installiertes größeres Modell. Bei Unsicherheit ist ein zweiter Versuch möglich. Die Zeit pro Versuch enthält das Laden des Modells. Zum Unterbrechen „Jarvis, stopp“ oder „Jarvis, dur“ sagen. Bei Hörproben und vorgelesenen Stoppwörtern bitte die Stopptaste verwenden.</p><label class="check"><input type="checkbox" id="compare" disabled>Vergleichsmodell testen</label><p>Im Gespräch hört Jarvis nach jeder Antwort 30 Sekunden auf Folgefragen. Andere Personen im Raum können dann Befehle auslösen. „Gespräch beenden“ oder „Konuşmayı bitir“ beendet die Runde. „Aus“ schaltet die Aktivierung ab.</p><p>Bei aktiviertem Sprach-Stopp wird das Mikrofon während der Wiedergabe geöffnet. Die Spracherkennung bleibt lokal. Medium und Large v3 Turbo werden nur auf Wunsch von Hugging Face geladen. Mikrofonauswahl und Sprache werden lokal gespeichert. Bei automatischer Suche können Fragen an Suchdienste gehen.</p></details></div>
 <div class="control-group"><h2>Aktivierungswort</h2><button id="learn">Schnellstart einrichten</button><button id="mode" hidden>Schnellmodus</button><p id="guide" role="status">Dreimal „Jarvis“ einsprechen. Nur das Klangmuster bleibt lokal gespeichert.</p></div>
 <div class="control-group"><details id="voicebox"><summary>Stimme &amp; Begrüßung</summary><label>Klang<select id="styleSel"><option value="neon">Neon · dezent</option><option value="orbit">Orbit · stärker</option><option value="natural">Natürlich · offline</option><option value="neural">Neural · online (Text an Microsoft)</option></select></label><label>Beim Start<select id="welcomeSel"><option value="de">Deutsch</option><option value="tr">Türkçe</option><option value="off">Aus</option></select></label><button id="previewVoice" type="button">Anhören</button><span id="saved" role="status"></span></details><details><summary id="help"></summary><div id="info"></div></details></div>
 </aside>
@@ -50,7 +50,7 @@ function endRound(){
 }
 function arm(w){
  if(!w||w!==wake||w.temporary||!$('dialog').checked||$('testing').checked||step)return
- w.until=Date.now()+30000;w.skip=Date.now()+240;badge(w)
+ w.until=Date.now()+30000;w.skip=Math.max(w.skip||0,Date.now()+240);badge(w)
 }
 function resumeRound(){
  if(wake?.pending){wake.pending=false;arm(wake)}
@@ -71,25 +71,26 @@ async function modelStatus(init=false){
   const profile=await post('profile',{})
   if(profile.ready&&!step)mode(d.fast)
  }
- $('activeModel').textContent=({turbo:'⚡ Turbo · Small',small:'Whisper Small',medium:'Whisper Medium'})[d.model]
- $('turboModel').disabled=d.loading
- $('turboModel').textContent=d.model==='turbo'?'Small · Standard':'⚡ Turbo'
- $('turboModel').dataset.next=d.model==='turbo'?'small':'turbo'
+ $('activeModel').textContent=({auto:'Automatische Auswahl',turbo:'Whisper Large v3 Turbo',small:'Whisper Small',medium:'Whisper Medium'})[d.model]
  $('modelState').textContent=d.status
  modelButton.disabled=d.loading
- modelButton.dataset.next=d.model==='medium'?'small':'medium'
- modelButton.textContent=d.model==='medium'?'Small verwenden':d.ready?'Medium verwenden':'Medium laden · ca. 1,5 GB'
- $('compare').disabled=!d.ready||d.loading
+ modelButton.value=d.model
+ modelButton.options[2].textContent=d.ready?'Medium':'Medium laden · ca. 1,5 GB'
+ modelButton.options[3].textContent=d.turboReady?'Large v3 Turbo':'Large v3 Turbo laden'
+ modelButton.dataset.current=d.model
+ modelButton.dataset.medium=d.ready?'local':'download'
+ modelButton.dataset.turbo=d.turboReady?'local':'download'
+ $('compare').disabled=(!d.ready&&!d.turboReady)||d.loading
  if(d.loading)setTimeout(()=>modelStatus().catch(()=>{}),2000)
 }
-$('turboModel').onclick=async()=>{
- $('turboModel').disabled=modelButton.disabled=true
- try{await post('switch',{name:$('turboModel').dataset.next});await modelStatus()}
- catch{$('modelState').textContent='Server prüfen';$('turboModel').disabled=modelButton.disabled=false}
-}
-modelButton.onclick=async()=>{
+modelButton.onchange=async()=>{
+ const name=modelButton.value
+ if(modelButton.dataset[name]==='download'&&!confirm('Dieses Modell benötigt zusätzlichen Speicher. Jetzt von Hugging Face herunterladen?')){
+  modelButton.value=modelButton.dataset.current
+  return
+ }
  modelButton.disabled=true
- try{await post('switch',{name:modelButton.dataset.next});await modelStatus()}
+ try{await post('switch',{name});await modelStatus()}
  catch{$('modelState').textContent='Server prüfen';modelButton.disabled=false}
 }
 $('calibrate').onclick=async()=>{
@@ -160,7 +161,7 @@ modelStatus(true).catch(()=>{$('modelState').textContent='Server prüfen'})
 function disableWake(){
  calibrating=false;endRound();const w=wake;wake=null;$('level').value=0
  if(step)$('learn').onclick()
- if(w){w.stream.getTracks().forEach(x=>x.stop());w.ctx.close();if(w.interruptPaused&&player?.paused&&!player.ended)player.play().catch(()=>{})}
+ if(w){w.stream.getTracks().forEach(x=>x.stop());w.ctx.close()}
  $('wake').className='';$('wake').textContent='„Jarvis“ aktivieren';state()
 }
 function badge(w){
@@ -185,9 +186,14 @@ async function checkWake(w,blocks,armed){
  if(w!==wake||session!==epoch)return
  if(testing||$('testing').checked){report(d);return}
  if(armed||!fast&&d.text&&/jarvis/i.test(d.text))report(d)
- if(w!==wake||busy||rec||talk||!d.text)return
+ if(w!==wake||busy||rec||talk||player||Date.now()<w.skip||!d.text)return
  d.text=d.text.replace(/^[¡¿„“”"…]+/u,"").trim();const hit=d.text.match(/^\s*(?:(?:hey|hi|hallo|merhaba|ey)[\s,!.:-]+)?(?:jarvis|jarwis|jarviz|dsch arvis|dscharvis|jar vies|jarviss|djarvis|carvis|carviz|jervis|yarvis|jarvice|jarvıs)(?=$|[\s,!.?:;’'-])[\s,!.?:;’-]*/iu)
  if(!hit&&!armed)return
+ if(d.uncertain){
+  $('query').textContent=d.text;$('answer').textContent='Unsicher erkannt. Bitte wiederholen oder unten korrigieren.'
+  if(!$('entry').value)$('entry').value=d.text.slice(hit?hit[0].length:0).trim()
+  return
+ }
  const cmd=d.text.slice(hit?hit[0].length:0).trim()
  if(!cmd){
  w.until=Date.now()+($('dialog').checked?30000:12000)
@@ -218,27 +224,24 @@ $('wake').onclick=async(auto)=>{
  let blocks=[],quiet=0,count=0,stopBlocks=[],stopQuiet=0,stopCount=0,stopAudio=null
  node.onaudioprocess=e=>{
  if(w!==wake)return
- if(player && $('barge').checked && !step && !$('testing').checked){
+ if(player && !player.blockInterrupt && $('barge').checked && !step && !$('testing').checked){
   blocks=[];count=quiet=0;w.active=false;
-  if(stopAudio!==player){stopAudio=player;stopBlocks=[];stopQuiet=stopCount=0;w.interruptPaused=false}
+  if(stopAudio!==player){stopAudio=player;stopBlocks=[];stopQuiet=stopCount=0}
   if(w.bargeCheck)return;
   const a=e.inputBuffer.getChannelData(0),pcm=new Int16Array(a.length);let sum=0;
   for(let i=0;i<a.length;i++){sum+=a[i]*a[i];pcm[i]=Math.max(-32768,Math.min(32767,a[i]*32767))}
   const rms=Math.sqrt(sum/a.length);$('level').value=Math.min(1,rms*12);
   stopBlocks.push(pcm);
   if(rms>Math.max(.004,threshold*.9)){stopCount++;stopQuiet=0}else stopQuiet++;
-  if(!w.interruptPaused && stopCount>=2 && !player.paused){
-   player.pause();w.interruptPaused=true;$('heard').textContent='Ich prüfe deinen Stopp-Befehl …';
-  }
   if(!stopCount){if(stopBlocks.length>6)stopBlocks.shift();return}
   if(stopQuiet>=6||stopBlocks.length>=62){
    const packet=stopBlocks;stopBlocks=[];
-   if(w.interruptPaused)checkBarge(w,packet,player);
+   if(stopCount>=3&&stopQuiet>=6)checkBarge(w,packet,player);
    stopQuiet=stopCount=0;
   }
   return;
  }
- stopAudio=null;stopBlocks=[];stopQuiet=stopCount=0;w.interruptPaused=false;
+ stopAudio=null;stopBlocks=[];stopQuiet=stopCount=0;
  if(w.temporary||w.check||busy||talk||rec||player||Date.now()<w.skip){blocks=[];count=quiet=0;w.active=false;return}
  if(!w.active&&w.until&&Date.now()>w.until){w.until=0;badge(w)}
  const a=e.inputBuffer.getChannelData(0),pcm=new Int16Array(a.length)
@@ -274,8 +277,7 @@ async function checkBarge(w,packet,audio){
  try{
   const d=await post("interrupt",new Blob(packet));
   if(w!==wake||player!==audio)return;
-  $('heard').textContent='Stopp geprüft: '+(d.text||'Keine klare Sprache');
-  if(d.stop&&$('barge').checked){
+  if(d.stop&&!audio.blockInterrupt&&$('barge').checked){
    const permanent=!w.temporary;
    silence();
    $('heard').textContent='Sprachausgabe unterbrochen · '+d.text;
@@ -284,13 +286,12 @@ async function checkBarge(w,packet,audio){
   }
  }catch(e){if(w===wake)$('heard').textContent='Stopp-Erkennung: '+e.message}
  finally{
-  w.bargeCheck=false;w.interruptPaused=false;
-  if(player===audio&&audio.paused&&!audio.ended){try{await audio.play()}catch{silence()}}
+  w.bargeCheck=false;
  }
 }
 function silence(){
  speechEpoch++;
- if(player){const old=player;player=null;old.onended=old.onerror=null;old.pause();URL.revokeObjectURL(old.src)}
+ if(player){if(wake)wake.skip=Date.now()+650;const old=player;player=null;old.onended=old.onerror=null;old.pause();URL.revokeObjectURL(old.src)}
  talk=false;
  if(wake?.temporary)disableWake();
  state();
@@ -301,10 +302,11 @@ async function playVoice(path,data){
  try{
   const b=await post(path,data);
   if(!enabled||ticket!==speechEpoch)return
-  if($('barge').checked&&!wake&&!rec&&!$('testing').checked)await $('wake').onclick(true)
+  const blockInterrupt=path!=='say'||/\b(?:stopp?|dur)\b/iu.test(data.text||'')
+  if(!blockInterrupt&&$('barge').checked&&!wake&&!rec&&!$('testing').checked)await $('wake').onclick(true)
   if(!enabled||ticket!==speechEpoch){if(wake?.temporary)disableWake();return}
   if(player) {player.pause();URL.revokeObjectURL(player.src)}
-  const audio=new Audio(URL.createObjectURL(b));player=audio;
+  const audio=new Audio(URL.createObjectURL(b));audio.blockInterrupt=blockInterrupt;player=audio;
   audio.onerror=audio.onended=()=>{if(player===audio){silence();resumeRound()}};
   await audio.play();if(player===audio){talk=true;state()}
  }catch(e){
@@ -317,7 +319,7 @@ async function speak(text,lang=tur?'tr':'de'){
 }
 $('barge').onchange=()=>{
  if(!$('barge').checked && wake?.temporary){
-  const audio=player;disableWake();if(audio?.paused&&!audio.ended)audio.play().catch(()=>{})
+  disableWake()
  }
 }
 function demo(q){
@@ -334,6 +336,11 @@ busy=true;silence();$('sources').replaceChildren();$('link').hidden=true;$('conf
 const answerTicket=speechEpoch;
 try{
 let d=cloud?await(typeof q==='string'?post('ask',{q,lang:detectedLang||$('lang').value}):post('voice',q)):demo(q)
+if(d.review){
+ $('query').textContent=d.query||'Mikrofon';$('answer').textContent=d.answer
+ if(!$('entry').value)$('entry').value=d.query||''
+ return
+}
 $('link').hidden=true
 if(/^https:\/\/(de|tr)\.wikipedia\.org\/\?curid=\d+$/.test(d.source||'')){
 $('link').href=d.source;$('link').textContent='Wikipedia ↗';$('link').hidden=false}
