@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-21",
+  "device": "cpu",
+  "torch": "2.8.0+cpu",
+  "ram_gib": 15.9,
+  "speaker": "Damien Black",
+  "load_seconds": 91.25,
+  "results": [
+    {
+      "language": "de",
+      "generation_seconds": 35,
+      "audio_seconds": 15.11,
+      "real_time_factor": 2.32
+    },
+    {
+      "language": "tr",
+      "generation_seconds": 22.75,
+      "audio_seconds": 10.42,
+      "real_time_factor": 2.18
+    }
+  ],
+  "limitations": "One sample per language; other models not running; no Neural comparison."
+}

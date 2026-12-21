@@ -4,7 +4,7 @@
 
 TUROX ist der neue Name des bisher als *Jarvis Desktop* entwickelten Lernprojekts. Der Assistent kombiniert lokale KI, Spracherkennung, PC-Telemetrie, Webrecherche und ein dauerhaftes Gedächtnis. Die orange-schwarze Oberfläche ist eigenständig gestaltet.
 
-[Aktueller Entwicklungsstand](docs/TUROX.md) · [Änderungsprotokoll](CHANGELOG.md) · [Architektur](docs/Architektur.md) · [Fehlerbehebung](docs/Fehlerbehebung.md)
+[Aktueller Entwicklungsstand](docs/TUROX.md) · [Änderungsprotokoll](CHANGELOG.md) · [XTTS-Stimmtest](docs/XTTS-Test.md) · [Architektur](docs/Architektur.md) · [Fehlerbehebung](docs/Fehlerbehebung.md)
 
 ![TUROX-Dashboard mit Systemauslastung, Temperaturbewertung und Sprachsteuerung](docs/Systemstatus.jpg)
 
@@ -16,7 +16,7 @@ TUROX ist der neue Name des bisher als *Jarvis Desktop* entwickelten Lernprojekt
 | --- | --- |
 | Sprache | Deutsch und Türkisch, automatische Sprach- und Whisper-Modellauswahl |
 | Aktivierung | „TUROX“ oder Mikrofon/Tastatur; optional lokal trainiertes Klangmuster |
-| Stimme | Piper offline; optionale Neural-Stimme mit dezentem Bass und futuristischem Effekt |
+| Stimme | Piper offline; Neural mit futuristischem Effekt, lokalem Cache für feste Ansagen und vorbereiteten Textpassagen |
 | Startsequenz | Tageszeitabhängige Begrüßung, Startsound, 1,5 Sekunden Pause und Systemstatus |
 | Systemtelemetrie | CPU/RAM/GPU-Auslastung, Temperaturen, Lüfter, Netzwerk und Prozesse, soweit verfügbar |
 | Gedächtnis | Lokale SQLite-Datenbank für Fakten und Korrekturen, Personenbezug und Rückfragen |
@@ -48,6 +48,10 @@ TUROX ist der neue Name des bisher als *Jarvis Desktop* entwickelten Lernprojekt
 - „Merke dir, dass mein Lieblingsessen Pizza ist.“
 - „Erklär mir das einfacher.“
 - „TUROX, stopp.“ / „TUROX, dur.“
+
+## Testergebnis: lokale KI-Stimme
+
+XTTS v2 erzeugte beide Testsprachen lokal, brauchte auf dem Test-PC aber rund das 2,2-Fache der Audiodauer. Hinzu kamen rund 91 Sekunden Modellladezeit. Daher bleibt Neural die bevorzugte Stimme. [Messwerte und Fehlerbehebung](docs/XTTS-Test.md).
 
 ## Repository und Installation
 

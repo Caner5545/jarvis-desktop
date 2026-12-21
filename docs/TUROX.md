@@ -75,3 +75,10 @@ Ollama und LibreHardwareMonitor sollen nur bei Bedarf durch TUROX gestartet werd
 ## Datenschutz und Veröffentlichung
 
 Die neuen Screenshots wurden aus der aktuellen Oberfläche mit Mock-Daten gerendert. Keine persönlichen Erinnerungen, echten Prozessdaten, Netzwerkinformationen, Sprachmuster oder Zugangsdaten werden veröffentlicht. Die früheren Quell-Dateien des Repositories sind weiterhin als reproduzierbarer Referenzstand gekennzeichnet.
+
+
+## Lokaler Stimmcache und XTTS-Experiment
+
+Die Begrüßung sowie eine kleine Liste fest definierter Bestätigungen werden nach erfolgreicher Neural-Synthese als WAV-Datei lokal abgelegt. Cache-Schlüssel enthalten Sprache, Klangmodus, Text und eine Versionskennung. Bei einem Treffer entfällt die Online-Erzeugung dieses Clips. Dynamische Antworten und Live-Statusdaten werden nicht persistent gespeichert. Beim Start laufen Begrüßung und Status-Synthese parallel; die festgelegte Pause von 1,5 Sekunden bleibt im zusammengesetzten Audio erhalten.
+
+Der separate XTTS-v2-CPU-Test ergab 35,00 s für 15,11 s deutsches Audio und 22,75 s für 10,42 s türkisches Audio. Initiales Modellladen dauerte 91,25 s. Deshalb bleibt Neural die bevorzugte Stimme. Siehe [Testbericht mit Fehlerbehebung](XTTS-Test.md). Die tatsächliche Neural-Beschleunigung ist noch nicht durch eine Ende-zu-Ende-Messreihe belegt.

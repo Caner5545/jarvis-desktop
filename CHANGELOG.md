@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 2026-12-21 – Stimmtest und Audio-Optimierung
+
+- XTTS v2 separat auf der CPU installiert und auf Deutsch/Türkisch getestet. Modellladen 91,25 s; Synthese 35,00 s (DE) und 22,75 s (TR) für 15,11 s bzw. 10,42 s Audio.
+- Versionskonflikte und fehlende Python-Abhängigkeiten behoben, ohne die Windows-Sicherheitsrichtlinie zu ändern.
+- XTTS nach Test wegen Laufzeit und subjektivem Klang nicht in die Desktop-App integriert. Neural bleibt bevorzugt, Piper bleibt als Offline-Alternative.
+- Lokaler WAV-Cache für feste Begrüßungen und ausgewählte Bestätigungen, getrennt nach Sprache und Klangmodus. Keine dynamischen Antworten im persistenten Cache.
+- Begrüßung und Status parallel erzeugen, Audio im Arbeitsspeicher verarbeiten. Status weiterhin live, Pause weiter 1,5 s.
+- Testbericht, anonymisierte Messwerte und reproduzierbares Benchmark-Beispiel ergänzt. Kein gemessener Neural-End-to-End-Zeitgewinn behauptet.
+
 ## 2026-12-21 – TUROX, lokaler Entwicklungsstand
 
 ### Namenswechsel und Oberfläche
