@@ -1,5 +1,7 @@
 # Architektur und Datenfluss
 
+> Diese Anleitung beschreibt den öffentlich versionierten Jarvis-Referenzstand. Für die neuere lokale TUROX-Version siehe [aktueller Entwicklungsstand](TUROX.md) und [Änderungsprotokoll](../CHANGELOG.md).
+
 [Zurück zur Projektübersicht](../README.md)
 
 Jarvis besteht aus einem Python-Prozess mit lokaler Weboberfläche und dem separat laufenden Ollama-Dienst. Der Browser kommuniziert mit einem zufällig vergebenen Port auf der Loopback-Adresse. Windows-Befehle und Sprachmodell sind getrennt. Eine generierte Textantwort allein startet kein Programm.

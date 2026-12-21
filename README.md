@@ -1,41 +1,64 @@
-# Jarvis Desktop
+# TUROX Desktop
 
-**Ein lokaler Sprachassistent für Windows, der Deutsch und Türkisch versteht.** Jarvis kann über ein Mikrofon oder per Tastatur bedient werden. Systemabfragen laufen direkt auf dem Rechner. Für Gespräche nutzt die Anwendung ein lokales Sprachmodell über Ollama.
+**Ein zweisprachiger persönlicher Sprachassistent für Windows – Deutsch und Türkisch.**
 
-[Installation](#installation) · [Architektur](docs/Architektur.md) · [Fehlerbehebung](docs/Fehlerbehebung.md) · [Kurzvideo herunterladen (MP4, 12 s)](docs/Demo.mp4?raw=true)
+TUROX ist der neue Name des bisher als *Jarvis Desktop* entwickelten Lernprojekts. Der Assistent kombiniert lokale KI, Spracherkennung, PC-Telemetrie, Webrecherche und ein dauerhaftes Gedächtnis. Die orange-schwarze Oberfläche ist eigenständig gestaltet.
 
-![Jarvis zeigt CPU, Arbeitsspeicher und Temperaturen im orangefarbenen Dashboard. Die Werte sind simuliert.](docs/Systemstatus.jpg)
+[Aktueller Entwicklungsstand](docs/TUROX.md) · [Änderungsprotokoll](CHANGELOG.md) · [Architektur](docs/Architektur.md) · [Fehlerbehebung](docs/Fehlerbehebung.md)
 
-*Die Screenshots und das stumme Kurzvideo zeigen die Oberfläche mit Beispieldaten. Das Video ist eine Abfolge von Bildschirmaufnahmen. Es zeigt keine gemessenen Antwortzeiten.*
+![TUROX-Dashboard mit Systemauslastung, Temperaturbewertung und Sprachsteuerung](docs/Systemstatus.jpg)
 
-## Projektidee
+*Screenshot der aktuellen lokalen TUROX-Oberfläche mit simulierten System- und Gesprächsdaten. Die Abbildung misst keine Antwortzeit.*
 
-Wie lässt sich ein Windows-Rechner per Sprache überwachen, ohne jede Frage an einen externen KI-Dienst zu senden? Dieses Lernprojekt verbindet Prozessüberwachung, eine lokale HTTP-Schnittstelle, Spracherkennung und eine SQLite-Datenbank. Die wichtigste Entscheidung trifft der Router vor jeder Antwort. Er ordnet die Eingabe einem Systembefehl, einer Recherche oder einem Gespräch zu.
+## Funktionen
 
-| Eingabe | Verarbeitung |
+| Bereich | Aktueller lokaler Entwicklungsstand |
 | --- | --- |
-| „Wie ist mein PC-Status?“ | Systemdaten über psutil und Windows auslesen |
-| „Öffne den Rechner“ | Ein bekanntes Windows-Programm starten |
-| „Samsun'da hava nasıl?“ | Wetter für den genannten Ort bei Open-Meteo abfragen |
-| „Recherchiere die Unterschiede zwischen DDR4 und DDR5“ | Suchergebnisse abrufen und mit Quellen zusammenfassen |
-| „Erklär mir das einfacher“ | Die vorherige Antwort als Gesprächskontext verwenden |
-| „Neues Gespräch“ | Den aktuellen Dialogkontext zurücksetzen |
+| Sprache | Deutsch und Türkisch, automatische Sprach- und Whisper-Modellauswahl |
+| Aktivierung | „TUROX“ oder Mikrofon/Tastatur; optional lokal trainiertes Klangmuster |
+| Stimme | Piper offline; optionale Neural-Stimme mit dezentem Bass und futuristischem Effekt |
+| Startsequenz | Tageszeitabhängige Begrüßung, Startsound, 1,5 Sekunden Pause und Systemstatus |
+| Systemtelemetrie | CPU/RAM/GPU-Auslastung, Temperaturen, Lüfter, Netzwerk und Prozesse, soweit verfügbar |
+| Gedächtnis | Lokale SQLite-Datenbank für Fakten und Korrekturen, Personenbezug und Rückfragen |
+| Recherche | Websuche, Quellenangaben und Wetter über externe Dienste |
+| PC-Steuerung | Bekannte Programme, Notizen und Timer; Bestätigung für ausgewählte Aktionen |
+| Windows-Integration | Eigene Desktop-Verknüpfung; bedarfsweiser Start und Stopp eigener Ollama- und Hardwaremonitor-Prozesse |
+| Mobile | Experimentelle iPhone-Web-App; benötigt den laufenden PC, keine native iOS-App |
 
 <details>
-<summary>Türkische Antwort im Dashboard ansehen</summary>
+<summary>Türkische Antwort und Systemdaten</summary>
 
-![Beispiel für eine türkische Antwort zum PC-Status](docs/Tuerkisch.jpg)
+![TUROX mit türkischer Beispielantwort und deutscher Bedienoberfläche](docs/Tuerkisch.jpg)
 
 </details>
 
-## Installation
+<details>
+<summary>Startansage und Stimmenauswahl</summary>
 
-Vorgesehen für Windows 10 oder 11 mit [Python 3.12](https://www.python.org/downloads/windows/), Python-Launcher `py`, [Ollama](https://ollama.com/download/windows) und einem aktuellen Browser wie Edge. Für die Ersteinrichtung werden eine Internetverbindung und mehrere GB freier Speicher benötigt.
+![TUROX-Startsequenz mit Neural-Stimme und gewählter Begrüßung](docs/Startansage.jpg)
 
-1. Über **Code → Download ZIP** herunterladen und vollständig entpacken. Alternativ mit Git klonen.
-2. Ollama starten. In PowerShell ein lokales Chatmodell laden. Das Beispiel nutzt Qwen 2.5. Wer schon ein geeignetes Modell hat, kann es in der Konfiguration auswählen.
-3. Im Projektordner `Start.cmd` doppelt anklicken. Das Skript richtet eine eigene Python-Umgebung ein. Beim ersten Start lädt Jarvis Whisper Small und die Piper-Stimmen herunter.
-4. Das Terminal offen lassen. Im Browser zunächst **PC-Status** testen. Für Spracheingabe **Mikrofon** drücken und die Berechtigung erteilen. Mit **Strg+C** im Terminal endet der Server.
+</details>
+
+## Beispielbefehle
+
+- „TUROX, wie ist mein PC-Status?“
+- „Öffne den Rechner.“
+- „Samsun'da hava nasıl?“
+- „Recherchiere den Unterschied zwischen DDR4 und DDR5.“
+- „Merke dir, dass mein Lieblingsessen Pizza ist.“
+- „Erklär mir das einfacher.“
+- „TUROX, stopp.“ / „TUROX, dur.“
+
+## Repository und Installation
+
+**Wichtig:** Das öffentlich versionierte Quellprojekt entspricht dem früheren Jarvis-Referenzstand mit automatischer Spracherkennung. Diese Dokumentation beschreibt zusätzlich die weiterentwickelte lokale TUROX-Installation. Die personalisierte Desktop-Version wird nicht unverändert veröffentlicht, da sie private Einstellungen und Inhalte enthält. Der Repository-Name bleibt vorerst bestehen, damit vorhandene Links funktionieren.
+
+Für die öffentlich verfügbare Referenzversion unter Windows 10/11 werden Python 3.12, Ollama und ein aktueller Browser benötigt. Die erste Einrichtung lädt Modelle und Stimmen herunter und braucht mehrere GB Speicherplatz.
+
+1. Repository über **Code → Download ZIP** herunterladen und vollständig entpacken oder klonen.
+2. Ollama starten und ein passendes Chatmodell laden.
+3. Im Projektordner **Start.cmd** ausführen. Die virtuelle Python-Umgebung wird eingerichtet.
+4. Im Browser zunächst „PC-Status“ per Texteingabe testen. Das Terminal offen lassen; Strg+C beendet es.
 
 ```powershell
 git clone https://github.com/Caner5545/jarvis-desktop.git
@@ -44,56 +67,28 @@ ollama pull qwen2.5:7b
 .\Start.cmd
 ```
 
-### Einstellungen
+Das Modell ist nur ein Beispiel; auf einem Rechner mit wenig RAM empfiehlt sich ein kleineres installiertes Modell. Einstellungen für den Referenzstand können über `config.example.cmd` vorgenommen werden. Die TUROX-Desktop-Installation wird separat weiterentwickelt.
 
-Bei Bedarf `config.example.cmd` nach `config.cmd` kopieren und dort die Werte ändern. Die Datei enthält ausführbare Windows-Befehle. Die persönlichen Einstellungen bleiben außerhalb der Versionsverwaltung.
+## Datenschutz und Grenzen
 
-| Variable | Vorgabe | Bedeutung |
-| --- | --- | --- |
-| `JARVIS_MODEL` | leer | Automatische Modellwahl oder ein exakter Name aus `ollama list` |
-| `JARVIS_CITY` | Berlin | Beispielort für Wetterfragen ohne Ortsangabe |
-| `JARVIS_HOME` | `%LOCALAPPDATA%\JarvisDesktop` | Sprachmodelle, Einstellungen, Notizen und Datenbank |
+- Whisper, Piper, Ollama und SQLite können lokal arbeiten; hierfür ist kein OpenAI-API-Schlüssel nötig.
+- Die optionale Neural-Stimme übermittelt vorzulesenden Text an Microsoft. Webrecherche und Wetter nutzen externe Dienste. Keine vertraulichen Daten an diese Funktionen senden.
+- Das Aktivierungswort und der Sprach-Stopp benötigen ein Mikrofon. Erkennungsfehler und Rückkopplungen sind möglich; die Stopp-Taste und Esc bleiben verfügbar.
+- Gespeicherte Fakten liegen lokal und unverschlüsselt vor. Persönliche Gedächtnisdaten, Sprachprofile, Modellgewichte und Zugangsdaten gehören nicht ins Repository.
+- Internetrecherche und KI-Antworten können unvollständig oder fehlerhaft sein. Quellen unabhängig prüfen.
+- Der Assistent ist ein Lernprojekt, keine garantierte Sicherheits- oder Hardwareüberwachung.
 
-Für zusätzliche Temperatur- und Lüfterdaten kann [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) lokal unter `http://127.0.0.1:8085/data.json` bereitgestellt werden. Ohne diese Datenquelle bleiben einzelne Anzeigen leer.
+## Tests und Entwicklung
 
-## Sprache und Datenschutz
-
-- Whisper verarbeitet die Stimme lokal. Piper übernimmt die lokale Sprachausgabe. Für diesen Betrieb ist kein OpenAI-Schlüssel nötig.
-- Die optionale Stimme **Neural** übermittelt den vorzulesenden Text an Microsoft. Webrecherche, Wetter, Google, YouTube und der optionale Speedtest nutzen externe Dienste. Auch automatisch als Sachfrage erkannte Eingaben können an Suchdienste gehen. Keine vertraulichen Angaben eingeben.
-- Aktivierungswort, Sprach-Stopp und Gesprächsmodus können das Mikrofon länger öffnen. Auch andere Personen im Raum können dann Befehle auslösen. **Nur testen** zeigt die Spracherkennung ohne Befehlsausführung.
-- Notizen, Korrekturen und gespeicherte Fakten liegen lokal unverschlüsselt vor. „Neues Gespräch“ entfernt keine dauerhaft gespeicherten Fakten. Der Dialogkontext umfasst bis zu sechs kurze Gesprächsrunden.
-- Jarvis ist für einen einzelnen Benutzer auf dem eigenen PC gedacht. Den lokalen Server nicht freigeben. Vor dem Schließen von Programmen offene Arbeit speichern.
-
-### Automatische Spracherkennung
-
-Beim ersten Start nach diesem Update stehen Sprache und Modell auf **Automatisch**. Deutsch und Türkisch werden pro Aufnahme unterschieden. Beide Einstellungen lassen sich einzeln festlegen.
-
-- Unter sechs Sekunden startet Jarvis mit Whisper Small. Bei längeren Aufnahmen nutzt er bevorzugt ein bereits installiertes Large v3 Turbo, danach Medium oder Small.
-- Bei unsicherer Erkennung versucht Jarvis im Automatikmodus höchstens ein weiteres installiertes Modell. Bleibt die Erkennung unsicher, führt er den Befehl nicht aus. Ein Modellwechsel kann die Antwort verzögern.
-- Medium und Large v3 Turbo sind optionale Downloads über die Modellauswahl. Der frühere Modus „Turbo“ nutzte Small mit einem kürzeren Zeitfenster. Large v3 Turbo verwendet eigene Modellgewichte.
-- Zum Testen **Nur testen** aktivieren und zum Beispiel „Wie spät ist es?“ und „Saat kaç?“ sagen. Die Anzeige nennt Modell, Sprache und Laufzeit pro Versuch.
-
-### Vorlesen unterbrechen
-
-**Sprach-Stopp bei Wiedergabe** einschalten und „Jarvis, stopp“ oder „Jarvis, dur“ sagen. Während der Prüfung läuft die Ausgabe weiter. Lautstärke allein und einzelne Stoppwörter reichen nicht aus. Bei Hörproben oder Antworten mit den Wörtern „Stop“, „Stopp“ oder „Dur“ ist der Sprach-Stopp zum Schutz vor Rückkopplung gesperrt. **Esc** und die **Stopp**-Taste bleiben verfügbar. Nach der Wiedergabe ignoriert Jarvis 650 Millisekunden Nachhall. Das Verfahren erkennt keine Sprecheridentität.
-
-## Tests
-
-Die ersten beiden Prüfungen brauchen keine Modelle. Für die Audiotests ist Node.js ab Version 18 erforderlich. Der Windows-Integrationstest verwendet die eingerichtete Python-Umgebung und einen temporären Datenordner.
+Die Referenzversion enthält Modul- und UI-Tests. Für Integrationstests werden die Python-Umgebung und ggf. installierte Modelle benötigt.
 
 ```powershell
 py -3.12 -m unittest -v test_modules
 node test_ui.js
-.\.venv\Scripts\python.exe -m unittest -v pruefe_desktop test_speech
 ```
 
-## Stand und nächste Schritte
+TUROX wurde mit KI-Unterstützung entwickelt. Die jüngsten lokalen Änderungen an Pause, Temperaturklassifikation, Sprachaufteilung und Syntax wurden separat getestet; eine vollständige End-to-End-Abnahme aller Windows-Dienst- und Audioabläufe ist noch offen.
 
-Der Prototyp wurde mit KI-Unterstützung bei Programmierung, Tests und Dokumentation entwickelt. Die automatische Sprachwahl, das Aktivierungswort und die Abgrenzung von Gespräch und Recherche können Fehler machen. Die Antwortzeit hängt von Hardware, Modell und Suchdienst ab. Quellen sollten vor der Übernahme technischer Daten geprüft werden.
+Weitere Ziele: bessere Spracherkennung, kürzere Antwortzeiten, allgemein konfigurierbare Nutzerprofile, reproduzierbare Installation des neueren Desktop-Standes und weitere automatisierte Tests.
 
-- [ ] Erkennungsqualität mit einem festgelegten deutschen und türkischen Testsatz messen
-- [ ] Suchdauer, Modellladezeit und Ausgabezeit im Dashboard getrennt anzeigen
-- [ ] Windows-Befehle, Sprachausgabe und Hardwareüberwachung in eigene Module auslagern
-- [ ] Optionalen Modus ohne externe Datenabfragen ergänzen
-
-Die Sprachmodelle, Stimmen und Programme von Drittanbietern werden separat bezogen. Für sie gelten die Bedingungen der jeweiligen Anbieter.
+Das [ältere Kurzvideo](docs/Demo.mp4?raw=true) dokumentiert den historischen Jarvis-Stand. Die Sprachmodelle und Programme von Drittanbietern werden separat bezogen; ihre jeweiligen Lizenzbedingungen gelten.

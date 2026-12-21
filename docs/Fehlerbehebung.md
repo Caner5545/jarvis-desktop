@@ -1,5 +1,7 @@
 # Fehlerbehebung unter Windows
 
+> Diese Anleitung beschreibt den öffentlich versionierten Jarvis-Referenzstand. Für die neuere lokale TUROX-Version siehe [aktueller Entwicklungsstand](TUROX.md) und [Änderungsprotokoll](../CHANGELOG.md).
+
 [Zurück zur Projektübersicht](../README.md)
 
 Die folgenden Befehle sind für PowerShell im entpackten Projektordner gedacht. Das offene Terminal von `Start.cmd` zeigt Fehlermeldungen an. Vor dem Teilen eines Protokolls persönliche Inhalte entfernen.
